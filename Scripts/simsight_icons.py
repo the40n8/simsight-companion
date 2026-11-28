@@ -75,7 +75,9 @@ def career_icon(sim_info: Any) -> Any:
 def _is_key(value: Any) -> bool:
     # sims4.resources.Key is native (_resourceman.Key), absent from the stubs:
     # a resource key has type, group and instance, and no object id.
-    return all(hasattr(value, n) for n in ('type', 'group', 'instance')) and not hasattr(value, 'id')
+    return all(hasattr(value, n) for n in ('type', 'group', 'instance')) and not hasattr(
+        value, 'id'
+    )
 
 
 def row_icon(icon: Any) -> tuple[Any, Any]:
