@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import sims4.commands
 from simsight_commands import console_command
+import simsight_icons as icons
 import simsight_log
 import simsight_patch
 
@@ -553,15 +554,6 @@ def _localized(value: Any) -> Any:
     return raw(value) if isinstance(value, str) else value
 
 
-def _icon_info(icon_obj: Any) -> Any:
-    if icon_obj is None:
-        return None
-    from distributor.shared_messages import IconInfoData
-
-    # EA's IconInfoData only fills a namedtuple: it does not look at the object.
-    return IconInfoData(obj_instance=icon_obj)
-
-
 def _picker_row(i: int, row: Sequence[Any]) -> tuple[Any, Any]:
     """(value, ObjectPickerRow) for one choose() row."""
     from ui.ui_dialog_picker import ObjectPickerRow
@@ -569,14 +561,16 @@ def _picker_row(i: int, row: Sequence[Any]) -> tuple[Any, Any]:
     row = tuple(row)
     (label, desc, value) = (*row, None, None, None)[:3]
     selected = row[3] if len(row) > 3 else False
-    icon_obj = row[4] if len(row) > 4 else None
+    # A themed icon, an object, or None for the Sim's portrait (simsight_icons):
+    # a row without one showed the game's red X.
+    icon, icon_info = icons.row_icon(row[4] if len(row) > 4 else None)
     picker_row = ObjectPickerRow(
         option_id=i,
         name=_localized(label),
         row_description=_localized(desc),
         row_tooltip=None,
-        icon=None,
-        icon_info=_icon_info(icon_obj),
+        icon=icon,
+        icon_info=icon_info,
         tag=i,
         is_selected=bool(selected),
     )

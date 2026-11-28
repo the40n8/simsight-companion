@@ -233,25 +233,46 @@ def open_menu() -> None:
     name = sim.sim_info.first_name
     import simsight_plus_family as family
 
+    import simsight_icons as icons
+
+    info = sim.sim_info
     rows = [
         (
             'Continue the new family' if family.has_draft() else 'Start a brand-new family',
             'Make your own Sims from scratch, choose an empty lot or a house, and play them.',
+            'family',
+            False,
             'family',
         ),
         (
             'Add a new Sim to this household',
             'Choose age, gender, name and traits. The game gives the Sim a random look.',
             'new',
+            False,
+            'move_in',
         ),
-        (f"Change {name}'s name", 'Type a new first and last name.', 'name'),
-        (f"Change {name}'s traits", 'Choose new personality traits.', 'traits'),
-        (f"Change {name}'s aspiration", 'Choose a new life goal.', 'aspiration'),
-        (f'Describe {name}', 'Age, gender, traits, aspiration and career.', 'describe'),
+        (f"Change {name}'s name", 'Type a new first and last name.', 'name', False, 'rename'),
+        (
+            f"Change {name}'s traits",
+            'Choose new personality traits.',
+            'traits',
+            False,
+            icons.trait_icon(info),
+        ),
+        (
+            f"Change {name}'s aspiration",
+            'Choose a new life goal.',
+            'aspiration',
+            False,
+            icons.aspiration_icon(info),
+        ),
+        (f'Describe {name}', 'Age, gender, traits, aspiration and career.', 'describe', False, sim),
         (
             f"Open the game's Create a Sim for {name}",
             'The full game screen, mostly needs a mouse. Use it only with sighted help.',
             'cas',
+            False,
+            'style',
         ),
     ]
     core.choose('Create and edit Sims', 'Choose what to do.', rows, _menu_pick, tag='sims')

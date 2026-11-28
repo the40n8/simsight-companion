@@ -146,11 +146,13 @@ type CommandResult struct {
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Outcome *CommandOutcome        `protobuf:"bytes,2,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	// Data some commands return.
-	Targets       []*Target        `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
-	Interactions  []*Interaction   `protobuf:"bytes,4,rep,name=interactions,proto3" json:"interactions,omitempty"`
-	NamesPending  bool             `protobuf:"varint,5,opt,name=names_pending,json=namesPending,proto3" json:"names_pending,omitempty"`
-	HouseMap      *HouseMap        `protobuf:"bytes,6,opt,name=house_map,json=houseMap,proto3" json:"house_map,omitempty"`
-	Inventory     []*InventoryItem `protobuf:"bytes,7,rep,name=inventory,proto3" json:"inventory,omitempty"`
+	Targets      []*Target        `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
+	Interactions []*Interaction   `protobuf:"bytes,4,rep,name=interactions,proto3" json:"interactions,omitempty"`
+	NamesPending bool             `protobuf:"varint,5,opt,name=names_pending,json=namesPending,proto3" json:"names_pending,omitempty"`
+	HouseMap     *HouseMap        `protobuf:"bytes,6,opt,name=house_map,json=houseMap,proto3" json:"house_map,omitempty"`
+	Inventory    []*InventoryItem `protobuf:"bytes,7,rep,name=inventory,proto3" json:"inventory,omitempty"`
+	// DevRequest: what the console printed, or the Python result.
+	Output        string `protobuf:"bytes,8,opt,name=output,proto3" json:"output,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -232,6 +234,13 @@ func (x *CommandResult) GetInventory() []*InventoryItem {
 		return x.Inventory
 	}
 	return nil
+}
+
+func (x *CommandResult) GetOutput() string {
+	if x != nil {
+		return x.Output
+	}
+	return ""
 }
 
 type ToBridge struct {
@@ -402,6 +411,8 @@ type ToGame struct {
 	//	*ToGame_ListInventory
 	//	*ToGame_MoveItem
 	//	*ToGame_Say
+	//	*ToGame_Dev
+	//	*ToGame_SaveAndQuit
 	Command       isToGame_Command `protobuf_oneof:"command"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -586,6 +597,24 @@ func (x *ToGame) GetSay() *SayRequest {
 	return nil
 }
 
+func (x *ToGame) GetDev() *DevRequest {
+	if x != nil {
+		if x, ok := x.Command.(*ToGame_Dev); ok {
+			return x.Dev
+		}
+	}
+	return nil
+}
+
+func (x *ToGame) GetSaveAndQuit() *SaveAndQuitRequest {
+	if x != nil {
+		if x, ok := x.Command.(*ToGame_SaveAndQuit); ok {
+			return x.SaveAndQuit
+		}
+	}
+	return nil
+}
+
 type isToGame_Command interface {
 	isToGame_Command()
 }
@@ -650,6 +679,15 @@ type ToGame_Say struct {
 	Say *SayRequest `protobuf:"bytes,16,opt,name=say,proto3,oneof"`
 }
 
+type ToGame_Dev struct {
+	// Development only (see DevRequest); 18 is taken by save_and_quit.
+	Dev *DevRequest `protobuf:"bytes,17,opt,name=dev,proto3,oneof"`
+}
+
+type ToGame_SaveAndQuit struct {
+	SaveAndQuit *SaveAndQuitRequest `protobuf:"bytes,18,opt,name=save_and_quit,json=saveAndQuit,proto3,oneof"`
+}
+
 func (*ToGame_SetSpeed) isToGame_Command() {}
 
 func (*ToGame_SelectSim) isToGame_Command() {}
@@ -680,6 +718,113 @@ func (*ToGame_MoveItem) isToGame_Command() {}
 
 func (*ToGame_Say) isToGame_Command() {}
 
+func (*ToGame_Dev) isToGame_Command() {}
+
+func (*ToGame_SaveAndQuit) isToGame_Command() {}
+
+// Development only: run a console command or Python in the running game and
+// return what it printed. The bridge accepts it only from this Mac, with the
+// token in its data folder's dev-console file; the mod runs it only when that
+// file exists. Exactly one field is set.
+type DevRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A console command line, as typed in the cheat console.
+	Console string `protobuf:"bytes,1,opt,name=console,proto3" json:"console,omitempty"`
+	// Python source run in the game: statements, and the value of a final
+	// expression is printed (like the interactive prompt).
+	Python        string `protobuf:"bytes,2,opt,name=python,proto3" json:"python,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DevRequest) Reset() {
+	*x = DevRequest{}
+	mi := &file_simsight_v1_pipe_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DevRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DevRequest) ProtoMessage() {}
+
+func (x *DevRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_simsight_v1_pipe_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DevRequest.ProtoReflect.Descriptor instead.
+func (*DevRequest) Descriptor() ([]byte, []int) {
+	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DevRequest) GetConsole() string {
+	if x != nil {
+		return x.Console
+	}
+	return ""
+}
+
+func (x *DevRequest) GetPython() string {
+	if x != nil {
+		return x.Python
+	}
+	return ""
+}
+
+// From the setup page, before an update: save the game in its current slot,
+// the same way as the game's own Save. The save runs over the next game
+// ticks, so the answer comes in steps: send the same command again while
+// the reason is "saving". ok means the game is saved. Other reasons:
+// "save_locked" (the game cannot save right now, e.g. during a travel),
+// "never_saved" (no save slot yet: save once from the game menu),
+// "save_failed", "not_in_game". The mod has no safe way to quit the game,
+// so it only saves: the player quits the game after.
+type SaveAndQuitRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveAndQuitRequest) Reset() {
+	*x = SaveAndQuitRequest{}
+	mi := &file_simsight_v1_pipe_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveAndQuitRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveAndQuitRequest) ProtoMessage() {}
+
+func (x *SaveAndQuitRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_simsight_v1_pipe_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveAndQuitRequest.ProtoReflect.Descriptor instead.
+func (*SaveAndQuitRequest) Descriptor() ([]byte, []int) {
+	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{6}
+}
+
 // Windows: something for the screen reader to say (the bridge's
 // announcements and the pairing code; the Mac bridge speaks them itself).
 type SayRequest struct {
@@ -692,7 +837,7 @@ type SayRequest struct {
 
 func (x *SayRequest) Reset() {
 	*x = SayRequest{}
-	mi := &file_simsight_v1_pipe_proto_msgTypes[5]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -704,7 +849,7 @@ func (x *SayRequest) String() string {
 func (*SayRequest) ProtoMessage() {}
 
 func (x *SayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_simsight_v1_pipe_proto_msgTypes[5]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -717,7 +862,7 @@ func (x *SayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SayRequest.ProtoReflect.Descriptor instead.
 func (*SayRequest) Descriptor() ([]byte, []int) {
-	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{5}
+	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SayRequest) GetText() string {
@@ -746,7 +891,7 @@ type OpenMenuRequest struct {
 
 func (x *OpenMenuRequest) Reset() {
 	*x = OpenMenuRequest{}
-	mi := &file_simsight_v1_pipe_proto_msgTypes[6]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +903,7 @@ func (x *OpenMenuRequest) String() string {
 func (*OpenMenuRequest) ProtoMessage() {}
 
 func (x *OpenMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_simsight_v1_pipe_proto_msgTypes[6]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +916,7 @@ func (x *OpenMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenMenuRequest.ProtoReflect.Descriptor instead.
 func (*OpenMenuRequest) Descriptor() ([]byte, []int) {
-	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{6}
+	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *OpenMenuRequest) GetMenu() string {
@@ -790,7 +935,7 @@ type GrabKeys struct {
 
 func (x *GrabKeys) Reset() {
 	*x = GrabKeys{}
-	mi := &file_simsight_v1_pipe_proto_msgTypes[7]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +947,7 @@ func (x *GrabKeys) String() string {
 func (*GrabKeys) ProtoMessage() {}
 
 func (x *GrabKeys) ProtoReflect() protoreflect.Message {
-	mi := &file_simsight_v1_pipe_proto_msgTypes[7]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,7 +960,7 @@ func (x *GrabKeys) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrabKeys.ProtoReflect.Descriptor instead.
 func (*GrabKeys) Descriptor() ([]byte, []int) {
-	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{7}
+	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GrabKeys) GetKeys() []string {
@@ -841,7 +986,7 @@ type KeyEvent struct {
 
 func (x *KeyEvent) Reset() {
 	*x = KeyEvent{}
-	mi := &file_simsight_v1_pipe_proto_msgTypes[8]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -853,7 +998,7 @@ func (x *KeyEvent) String() string {
 func (*KeyEvent) ProtoMessage() {}
 
 func (x *KeyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_simsight_v1_pipe_proto_msgTypes[8]
+	mi := &file_simsight_v1_pipe_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -866,7 +1011,7 @@ func (x *KeyEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyEvent.ProtoReflect.Descriptor instead.
 func (*KeyEvent) Descriptor() ([]byte, []int) {
-	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{8}
+	return file_simsight_v1_pipe_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *KeyEvent) GetFamily() string {
@@ -910,7 +1055,7 @@ const file_simsight_v1_pipe_proto_rawDesc = "" +
 	"\x05Hello\x12\x1f\n" +
 	"\vmod_version\x18\x01 \x01(\tR\n" +
 	"modVersion\x12!\n" +
-	"\fgame_version\x18\x02 \x01(\tR\vgameVersion\"\xd6\x02\n" +
+	"\fgame_version\x18\x02 \x01(\tR\vgameVersion\"\xee\x02\n" +
 	"\rCommandResult\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
 	"\aoutcome\x18\x02 \x01(\v2\x1b.simsight.v1.CommandOutcomeR\aoutcome\x12-\n" +
@@ -918,7 +1063,8 @@ const file_simsight_v1_pipe_proto_rawDesc = "" +
 	"\finteractions\x18\x04 \x03(\v2\x18.simsight.v1.InteractionR\finteractions\x12#\n" +
 	"\rnames_pending\x18\x05 \x01(\bR\fnamesPending\x122\n" +
 	"\thouse_map\x18\x06 \x01(\v2\x15.simsight.v1.HouseMapR\bhouseMap\x128\n" +
-	"\tinventory\x18\a \x03(\v2\x1a.simsight.v1.InventoryItemR\tinventory\"\xac\x02\n" +
+	"\tinventory\x18\a \x03(\v2\x1a.simsight.v1.InventoryItemR\tinventory\x12\x16\n" +
+	"\x06output\x18\b \x01(\tR\x06output\"\xac\x02\n" +
 	"\bToBridge\x12*\n" +
 	"\x05hello\x18\x01 \x01(\v2\x12.simsight.v1.HelloH\x00R\x05hello\x12.\n" +
 	"\x05state\x18\x02 \x01(\v2\x16.simsight.v1.GameStateH\x00R\x05state\x12*\n" +
@@ -926,7 +1072,7 @@ const file_simsight_v1_pipe_proto_rawDesc = "" +
 	"\x06result\x18\x04 \x01(\v2\x1a.simsight.v1.CommandResultH\x00R\x06result\x12*\n" +
 	"\x05voice\x18\x05 \x01(\v2\x12.simsight.v1.VoiceH\x00R\x05voice\x12+\n" +
 	"\x04grab\x18\x06 \x01(\v2\x15.simsight.v1.GrabKeysH\x00R\x04grabB\t\n" +
-	"\apayload\"\x8a\b\n" +
+	"\apayload\"\xfe\b\n" +
 	"\x06ToGame\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
 	"\tset_speed\x18\x02 \x01(\v2\x1c.simsight.v1.SetSpeedRequestH\x00R\bsetSpeed\x12>\n" +
@@ -946,8 +1092,15 @@ const file_simsight_v1_pipe_proto_rawDesc = "" +
 	"\x03key\x18\r \x01(\v2\x15.simsight.v1.KeyEventH\x00R\x03key\x12J\n" +
 	"\x0elist_inventory\x18\x0e \x01(\v2!.simsight.v1.ListInventoryRequestH\x00R\rlistInventory\x12;\n" +
 	"\tmove_item\x18\x0f \x01(\v2\x1c.simsight.v1.MoveItemRequestH\x00R\bmoveItem\x12+\n" +
-	"\x03say\x18\x10 \x01(\v2\x17.simsight.v1.SayRequestH\x00R\x03sayB\t\n" +
+	"\x03say\x18\x10 \x01(\v2\x17.simsight.v1.SayRequestH\x00R\x03say\x12+\n" +
+	"\x03dev\x18\x11 \x01(\v2\x17.simsight.v1.DevRequestH\x00R\x03dev\x12E\n" +
+	"\rsave_and_quit\x18\x12 \x01(\v2\x1f.simsight.v1.SaveAndQuitRequestH\x00R\vsaveAndQuitB\t\n" +
 	"\acommand\">\n" +
+	"\n" +
+	"DevRequest\x12\x18\n" +
+	"\aconsole\x18\x01 \x01(\tR\aconsole\x12\x16\n" +
+	"\x06python\x18\x02 \x01(\tR\x06python\"\x14\n" +
+	"\x12SaveAndQuitRequest\">\n" +
 	"\n" +
 	"SayRequest\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1c\n" +
@@ -975,69 +1128,73 @@ func file_simsight_v1_pipe_proto_rawDescGZIP() []byte {
 	return file_simsight_v1_pipe_proto_rawDescData
 }
 
-var file_simsight_v1_pipe_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_simsight_v1_pipe_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_simsight_v1_pipe_proto_goTypes = []any{
 	(*Voice)(nil),                  // 0: simsight.v1.Voice
 	(*Hello)(nil),                  // 1: simsight.v1.Hello
 	(*CommandResult)(nil),          // 2: simsight.v1.CommandResult
 	(*ToBridge)(nil),               // 3: simsight.v1.ToBridge
 	(*ToGame)(nil),                 // 4: simsight.v1.ToGame
-	(*SayRequest)(nil),             // 5: simsight.v1.SayRequest
-	(*OpenMenuRequest)(nil),        // 6: simsight.v1.OpenMenuRequest
-	(*GrabKeys)(nil),               // 7: simsight.v1.GrabKeys
-	(*KeyEvent)(nil),               // 8: simsight.v1.KeyEvent
-	(*CommandOutcome)(nil),         // 9: simsight.v1.CommandOutcome
-	(*Target)(nil),                 // 10: simsight.v1.Target
-	(*Interaction)(nil),            // 11: simsight.v1.Interaction
-	(*HouseMap)(nil),               // 12: simsight.v1.HouseMap
-	(*InventoryItem)(nil),          // 13: simsight.v1.InventoryItem
-	(*GameState)(nil),              // 14: simsight.v1.GameState
-	(*Event)(nil),                  // 15: simsight.v1.Event
-	(*SetSpeedRequest)(nil),        // 16: simsight.v1.SetSpeedRequest
-	(*SelectSimRequest)(nil),       // 17: simsight.v1.SelectSimRequest
-	(*CancelActionRequest)(nil),    // 18: simsight.v1.CancelActionRequest
-	(*SetNarrationRequest)(nil),    // 19: simsight.v1.SetNarrationRequest
-	(*ListTargetsRequest)(nil),     // 20: simsight.v1.ListTargetsRequest
-	(*GetInteractionsRequest)(nil), // 21: simsight.v1.GetInteractionsRequest
-	(*RunInteractionRequest)(nil),  // 22: simsight.v1.RunInteractionRequest
-	(*GetHouseMapRequest)(nil),     // 23: simsight.v1.GetHouseMapRequest
-	(*RespondDialogRequest)(nil),   // 24: simsight.v1.RespondDialogRequest
-	(*SetCameraRequest)(nil),       // 25: simsight.v1.SetCameraRequest
-	(*ListInventoryRequest)(nil),   // 26: simsight.v1.ListInventoryRequest
-	(*MoveItemRequest)(nil),        // 27: simsight.v1.MoveItemRequest
+	(*DevRequest)(nil),             // 5: simsight.v1.DevRequest
+	(*SaveAndQuitRequest)(nil),     // 6: simsight.v1.SaveAndQuitRequest
+	(*SayRequest)(nil),             // 7: simsight.v1.SayRequest
+	(*OpenMenuRequest)(nil),        // 8: simsight.v1.OpenMenuRequest
+	(*GrabKeys)(nil),               // 9: simsight.v1.GrabKeys
+	(*KeyEvent)(nil),               // 10: simsight.v1.KeyEvent
+	(*CommandOutcome)(nil),         // 11: simsight.v1.CommandOutcome
+	(*Target)(nil),                 // 12: simsight.v1.Target
+	(*Interaction)(nil),            // 13: simsight.v1.Interaction
+	(*HouseMap)(nil),               // 14: simsight.v1.HouseMap
+	(*InventoryItem)(nil),          // 15: simsight.v1.InventoryItem
+	(*GameState)(nil),              // 16: simsight.v1.GameState
+	(*Event)(nil),                  // 17: simsight.v1.Event
+	(*SetSpeedRequest)(nil),        // 18: simsight.v1.SetSpeedRequest
+	(*SelectSimRequest)(nil),       // 19: simsight.v1.SelectSimRequest
+	(*CancelActionRequest)(nil),    // 20: simsight.v1.CancelActionRequest
+	(*SetNarrationRequest)(nil),    // 21: simsight.v1.SetNarrationRequest
+	(*ListTargetsRequest)(nil),     // 22: simsight.v1.ListTargetsRequest
+	(*GetInteractionsRequest)(nil), // 23: simsight.v1.GetInteractionsRequest
+	(*RunInteractionRequest)(nil),  // 24: simsight.v1.RunInteractionRequest
+	(*GetHouseMapRequest)(nil),     // 25: simsight.v1.GetHouseMapRequest
+	(*RespondDialogRequest)(nil),   // 26: simsight.v1.RespondDialogRequest
+	(*SetCameraRequest)(nil),       // 27: simsight.v1.SetCameraRequest
+	(*ListInventoryRequest)(nil),   // 28: simsight.v1.ListInventoryRequest
+	(*MoveItemRequest)(nil),        // 29: simsight.v1.MoveItemRequest
 }
 var file_simsight_v1_pipe_proto_depIdxs = []int32{
-	9,  // 0: simsight.v1.CommandResult.outcome:type_name -> simsight.v1.CommandOutcome
-	10, // 1: simsight.v1.CommandResult.targets:type_name -> simsight.v1.Target
-	11, // 2: simsight.v1.CommandResult.interactions:type_name -> simsight.v1.Interaction
-	12, // 3: simsight.v1.CommandResult.house_map:type_name -> simsight.v1.HouseMap
-	13, // 4: simsight.v1.CommandResult.inventory:type_name -> simsight.v1.InventoryItem
+	11, // 0: simsight.v1.CommandResult.outcome:type_name -> simsight.v1.CommandOutcome
+	12, // 1: simsight.v1.CommandResult.targets:type_name -> simsight.v1.Target
+	13, // 2: simsight.v1.CommandResult.interactions:type_name -> simsight.v1.Interaction
+	14, // 3: simsight.v1.CommandResult.house_map:type_name -> simsight.v1.HouseMap
+	15, // 4: simsight.v1.CommandResult.inventory:type_name -> simsight.v1.InventoryItem
 	1,  // 5: simsight.v1.ToBridge.hello:type_name -> simsight.v1.Hello
-	14, // 6: simsight.v1.ToBridge.state:type_name -> simsight.v1.GameState
-	15, // 7: simsight.v1.ToBridge.event:type_name -> simsight.v1.Event
+	16, // 6: simsight.v1.ToBridge.state:type_name -> simsight.v1.GameState
+	17, // 7: simsight.v1.ToBridge.event:type_name -> simsight.v1.Event
 	2,  // 8: simsight.v1.ToBridge.result:type_name -> simsight.v1.CommandResult
 	0,  // 9: simsight.v1.ToBridge.voice:type_name -> simsight.v1.Voice
-	7,  // 10: simsight.v1.ToBridge.grab:type_name -> simsight.v1.GrabKeys
-	16, // 11: simsight.v1.ToGame.set_speed:type_name -> simsight.v1.SetSpeedRequest
-	17, // 12: simsight.v1.ToGame.select_sim:type_name -> simsight.v1.SelectSimRequest
-	18, // 13: simsight.v1.ToGame.cancel_action:type_name -> simsight.v1.CancelActionRequest
-	19, // 14: simsight.v1.ToGame.set_narration:type_name -> simsight.v1.SetNarrationRequest
-	20, // 15: simsight.v1.ToGame.list_targets:type_name -> simsight.v1.ListTargetsRequest
-	21, // 16: simsight.v1.ToGame.get_interactions:type_name -> simsight.v1.GetInteractionsRequest
-	22, // 17: simsight.v1.ToGame.run_interaction:type_name -> simsight.v1.RunInteractionRequest
-	23, // 18: simsight.v1.ToGame.get_house_map:type_name -> simsight.v1.GetHouseMapRequest
-	6,  // 19: simsight.v1.ToGame.open_menu:type_name -> simsight.v1.OpenMenuRequest
-	24, // 20: simsight.v1.ToGame.respond_dialog:type_name -> simsight.v1.RespondDialogRequest
-	25, // 21: simsight.v1.ToGame.set_camera:type_name -> simsight.v1.SetCameraRequest
-	8,  // 22: simsight.v1.ToGame.key:type_name -> simsight.v1.KeyEvent
-	26, // 23: simsight.v1.ToGame.list_inventory:type_name -> simsight.v1.ListInventoryRequest
-	27, // 24: simsight.v1.ToGame.move_item:type_name -> simsight.v1.MoveItemRequest
-	5,  // 25: simsight.v1.ToGame.say:type_name -> simsight.v1.SayRequest
-	26, // [26:26] is the sub-list for method output_type
-	26, // [26:26] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	9,  // 10: simsight.v1.ToBridge.grab:type_name -> simsight.v1.GrabKeys
+	18, // 11: simsight.v1.ToGame.set_speed:type_name -> simsight.v1.SetSpeedRequest
+	19, // 12: simsight.v1.ToGame.select_sim:type_name -> simsight.v1.SelectSimRequest
+	20, // 13: simsight.v1.ToGame.cancel_action:type_name -> simsight.v1.CancelActionRequest
+	21, // 14: simsight.v1.ToGame.set_narration:type_name -> simsight.v1.SetNarrationRequest
+	22, // 15: simsight.v1.ToGame.list_targets:type_name -> simsight.v1.ListTargetsRequest
+	23, // 16: simsight.v1.ToGame.get_interactions:type_name -> simsight.v1.GetInteractionsRequest
+	24, // 17: simsight.v1.ToGame.run_interaction:type_name -> simsight.v1.RunInteractionRequest
+	25, // 18: simsight.v1.ToGame.get_house_map:type_name -> simsight.v1.GetHouseMapRequest
+	8,  // 19: simsight.v1.ToGame.open_menu:type_name -> simsight.v1.OpenMenuRequest
+	26, // 20: simsight.v1.ToGame.respond_dialog:type_name -> simsight.v1.RespondDialogRequest
+	27, // 21: simsight.v1.ToGame.set_camera:type_name -> simsight.v1.SetCameraRequest
+	10, // 22: simsight.v1.ToGame.key:type_name -> simsight.v1.KeyEvent
+	28, // 23: simsight.v1.ToGame.list_inventory:type_name -> simsight.v1.ListInventoryRequest
+	29, // 24: simsight.v1.ToGame.move_item:type_name -> simsight.v1.MoveItemRequest
+	7,  // 25: simsight.v1.ToGame.say:type_name -> simsight.v1.SayRequest
+	5,  // 26: simsight.v1.ToGame.dev:type_name -> simsight.v1.DevRequest
+	6,  // 27: simsight.v1.ToGame.save_and_quit:type_name -> simsight.v1.SaveAndQuitRequest
+	28, // [28:28] is the sub-list for method output_type
+	28, // [28:28] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_simsight_v1_pipe_proto_init() }
@@ -1071,6 +1228,8 @@ func file_simsight_v1_pipe_proto_init() {
 		(*ToGame_ListInventory)(nil),
 		(*ToGame_MoveItem)(nil),
 		(*ToGame_Say)(nil),
+		(*ToGame_Dev)(nil),
+		(*ToGame_SaveAndQuit)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1078,7 +1237,7 @@ func file_simsight_v1_pipe_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_simsight_v1_pipe_proto_rawDesc), len(file_simsight_v1_pipe_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -14,6 +14,7 @@ from .house import _set_camera
 from .inventory import list_inventory, move_item
 from .menus import get_interactions, list_targets, run_interaction
 from .pipe import send
+from .savegame import save_and_quit
 from .state import _in_game, _state, log
 
 
@@ -75,6 +76,12 @@ def _cmd_say(c: Json) -> Answer:
     if text:
         speech.speak(text, interrupt=bool(c.get('interrupt')), source='event', explicit=True)
     return True, ''
+
+
+def _cmd_dev(c: Json) -> Answer:
+    from . import dev
+
+    return dev.handle(c)
 
 
 def _cmd_set_speed(c: Json) -> Answer:
@@ -169,6 +176,7 @@ def _cmd_cancel_action(c: Json) -> Answer:
 _ANYTIME_COMMANDS: tuple[tuple[str, Callable[[Json], Answer]], ...] = (
     ('setNarration', _cmd_set_narration),
     ('say', _cmd_say),
+    ('dev', _cmd_dev),
 )
 _IN_GAME_COMMANDS: tuple[tuple[str, Callable[[Json], Answer]], ...] = (
     ('setSpeed', _cmd_set_speed),
@@ -184,6 +192,8 @@ _IN_GAME_COMMANDS: tuple[tuple[str, Callable[[Json], Answer]], ...] = (
     ('getInteractions', _cmd_get_interactions),
     ('runInteraction', _cmd_run_interaction),
     ('cancelAction', _cmd_cancel_action),
+    # From the setup page before an update; untested in the real game (savegame.py).
+    ('saveAndQuit', save_and_quit),
 )
 
 

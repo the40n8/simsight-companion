@@ -33,6 +33,8 @@ message CommandResult {
   bool names_pending = 5;
   HouseMap house_map = 6;
   repeated InventoryItem inventory = 7;
+  // DevRequest: what the console printed, or the Python result.
+  string output = 8;
 }
 
 message ToBridge {
@@ -66,8 +68,34 @@ message ToGame {
     ListInventoryRequest list_inventory = 14;
     MoveItemRequest move_item = 15;
     SayRequest say = 16;
+    // Development only (see DevRequest); 18 is taken by save_and_quit.
+    DevRequest dev = 17;
+    SaveAndQuitRequest save_and_quit = 18;
   }
 }
+
+// Development only: run a console command or Python in the running game and
+// return what it printed. The bridge accepts it only from this Mac, with the
+// token in its data folder's dev-console file; the mod runs it only when that
+// file exists. Exactly one field is set.
+message DevRequest {
+  // A console command line, as typed in the cheat console.
+  string console = 1;
+  // Python source run in the game: statements, and the value of a final
+  // expression is printed (like the interactive prompt).
+  string python = 2;
+}
+
+
+// From the setup page, before an update: save the game in its current slot,
+// the same way as the game's own Save. The save runs over the next game
+// ticks, so the answer comes in steps: send the same command again while
+// the reason is "saving". ok means the game is saved. Other reasons:
+// "save_locked" (the game cannot save right now, e.g. during a travel),
+// "never_saved" (no save slot yet: save once from the game menu),
+// "save_failed", "not_in_game". The mod has no safe way to quit the game,
+// so it only saves: the player quits the game after.
+message SaveAndQuitRequest {}
 
 // Windows: something for the screen reader to say (the bridge's
 // announcements and the pairing code; the Mac bridge speaks them itself).

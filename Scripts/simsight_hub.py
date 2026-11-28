@@ -12,7 +12,9 @@ import sims4.commands
 import simsight_contacts as contacts
 import simsight_lang as lang
 from simsight_commands import console_command
+import simsight_icons as icons
 import simsight_log
+import simsight_placeholder as placeholder
 import simsight_names as names
 import simsight_menu as menu
 import simsight_pump as pump
@@ -25,7 +27,7 @@ if TYPE_CHECKING:
     # A window row: (localized name, localized description, callback). The
     # callback is called with no arguments; Callable[...] lets rows bind
     # their values as lambda defaults.
-    Row = tuple[Any, Any, Callable[..., object]]
+    Row = tuple[Any, ...]  # (name, detail, callback[, icon])
     # An accessibility menu row: (lang term, callback).
     Action = tuple[str, Callable[..., object]]
 
@@ -124,7 +126,11 @@ def show_window(
     # ask the client for a real icon, like the scanner window does.
     icon_info = row_icon()
     callbacks: dict[int, Callable[..., object]] = {}
-    for index, (name, detail, callback) in enumerate(rows):
+    for index, row in enumerate(rows):
+        name, detail, callback = row[0], row[1], row[2]
+        # A row's own icon (simsight_icons.HUB_ICONS), else the Sim's portrait.
+        own = row[3] if len(row) > 3 else None
+        icon, row_icon_info = icons.row_icon(own) if own is not None else (None, icon_info)
         callbacks[index] = callback
         dialog.add_row(
             ObjectPickerRow(
@@ -132,8 +138,8 @@ def show_window(
                 name=name,
                 row_description=detail,
                 row_tooltip=None,
-                icon=None,
-                icon_info=icon_info,
+                icon=icon,
+                icon_info=row_icon_info,
                 tag=index,
                 is_selected=False,
             )
@@ -479,7 +485,6 @@ def inventory_item_menu(obj_id: int) -> bool:
         # Not the active Sim's own inventory: EA's menu as usual.
         send_ui('A11yInvItemActions')
         return False
-    from sims4.localization import LocalizationHelperTuning
 
     rows: list[Row] = [
         (menu.raw_text(lang.t('item actions')), None, lambda: send_ui('A11yInvItemActions'))
@@ -489,7 +494,7 @@ def inventory_item_menu(obj_id: int) -> bool:
         'inventory item',
         'inventory item instructions',
         rows,
-        localized_title=LocalizationHelperTuning.get_object_name(obj),
+        localized_title=placeholder.object_name(obj),
     )
 
 
@@ -512,7 +517,6 @@ def confirm_sell_all(sim_id: int, obj_id: int) -> bool:
     sim, obj = _checked_item(sim_id, obj_id)
     if obj is None:
         return False
-    from sims4.localization import LocalizationHelperTuning
 
     count = obj.stack_count()
     every = _price_text(_sell_price(sim, obj, count), _currency())
@@ -527,7 +531,7 @@ def confirm_sell_all(sim_id: int, obj_id: int) -> bool:
             ),
             (menu.raw_text(lang.t('no keep them')), None, lambda: _say('nothing sold')),
         ],
-        localized_title=LocalizationHelperTuning.get_object_name(obj),
+        localized_title=placeholder.object_name(obj),
     )
 
 
@@ -603,12 +607,11 @@ def sell_window(sim_id: int, obj_id: int) -> bool:
     sim, obj = _checked_item(sim_id, obj_id)
     if obj is None:
         return False
-    from sims4.localization import LocalizationHelperTuning
     from ui.ui_dialog_picker import PurchasePickerRow, UiSellPicker
 
     if _state.sell_factory is None:
         _state.sell_factory = UiSellPicker.TunableFactory()
-    name = LocalizationHelperTuning.get_object_name(obj)
+    name = placeholder.object_name(obj)
     dialog = _state.sell_factory.default(
         sim,
         title=lambda *_args, **_kwargs: name,
@@ -877,8 +880,17 @@ def build_actions() -> bool:
     return show_window('build actions', 'build actions instructions', rows)
 
 
+def _capital(text: str) -> str:
+    """A row label starts with a capital ('phone companion' showed lowercase:
+    terms without a translation come back as their lowercase key)."""
+    return text[:1].upper() + text[1:]
+
+
 def _rows(actions: Sequence[Action]) -> list[Row]:
-    return [(menu.raw_text(lang.t(label)), None, callback) for label, callback in actions]
+    return [
+        (menu.raw_text(_capital(lang.t(label))), None, callback, icons.hub_icon(label))
+        for label, callback in actions
+    ]
 
 
 def _group(title: str, actions: Sequence[Action]) -> Action:
@@ -898,8 +910,18 @@ def _nearby_objects() -> bool:
 
     if scanner.enabled():
         return menu.show_scanner_window(group=scanner.OBJECTS)
-    _say('enable the scanner first')
-    return False
+
+    # Not a dead end ("Enable the scanner first." left the player to find the
+    # setting): offer to turn it on here.
+    def turn_on() -> bool:
+        menu.apply_setting('scanner', True)
+        return menu.show_scanner_window(group=scanner.OBJECTS)
+
+    return show_window(
+        'nearby objects',
+        'scanner is off',
+        _rows([('turn the scanner on', turn_on), ('back to accessibility menu', open_hub)]),
+    )
 
 
 def _travel() -> bool:

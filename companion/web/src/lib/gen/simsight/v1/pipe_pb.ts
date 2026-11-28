@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file simsight/v1/pipe.proto.
  */
 export const file_simsight_v1_pipe: GenFile = /*@__PURE__*/
-  fileDesc("ChZzaW1zaWdodC92MS9waXBlLnByb3RvEgtzaW1zaWdodC52MSJBCgVWb2ljZRIMCgRyYXRlGAEgASgFEg4KBnZvbHVtZRgCIAEoBRIMCgRuYW1lGAMgASgJEgwKBGxhbmcYBCABKAkiMgoFSGVsbG8SEwoLbW9kX3ZlcnNpb24YASABKAkSFAoMZ2FtZV92ZXJzaW9uGAIgASgJIo8CCg1Db21tYW5kUmVzdWx0EgoKAmlkGAEgASgJEiwKB291dGNvbWUYAiABKAsyGy5zaW1zaWdodC52MS5Db21tYW5kT3V0Y29tZRIkCgd0YXJnZXRzGAMgAygLMhMuc2ltc2lnaHQudjEuVGFyZ2V0Ei4KDGludGVyYWN0aW9ucxgEIAMoCzIYLnNpbXNpZ2h0LnYxLkludGVyYWN0aW9uEhUKDW5hbWVzX3BlbmRpbmcYBSABKAgSKAoJaG91c2VfbWFwGAYgASgLMhUuc2ltc2lnaHQudjEuSG91c2VNYXASLQoJaW52ZW50b3J5GAcgAygLMhouc2ltc2lnaHQudjEuSW52ZW50b3J5SXRlbSKCAgoIVG9CcmlkZ2USIwoFaGVsbG8YASABKAsyEi5zaW1zaWdodC52MS5IZWxsb0gAEicKBXN0YXRlGAIgASgLMhYuc2ltc2lnaHQudjEuR2FtZVN0YXRlSAASIwoFZXZlbnQYAyABKAsyEi5zaW1zaWdodC52MS5FdmVudEgAEiwKBnJlc3VsdBgEIAEoCzIaLnNpbXNpZ2h0LnYxLkNvbW1hbmRSZXN1bHRIABIjCgV2b2ljZRgFIAEoCzISLnNpbXNpZ2h0LnYxLlZvaWNlSAASJQoEZ3JhYhgGIAEoCzIVLnNpbXNpZ2h0LnYxLkdyYWJLZXlzSABCCQoHcGF5bG9hZCLTBgoGVG9HYW1lEgoKAmlkGAEgASgJEjEKCXNldF9zcGVlZBgCIAEoCzIcLnNpbXNpZ2h0LnYxLlNldFNwZWVkUmVxdWVzdEgAEjMKCnNlbGVjdF9zaW0YAyABKAsyHS5zaW1zaWdodC52MS5TZWxlY3RTaW1SZXF1ZXN0SAASOQoNY2FuY2VsX2FjdGlvbhgEIAEoCzIgLnNpbXNpZ2h0LnYxLkNhbmNlbEFjdGlvblJlcXVlc3RIABI5Cg1zZXRfbmFycmF0aW9uGAUgASgLMiAuc2ltc2lnaHQudjEuU2V0TmFycmF0aW9uUmVxdWVzdEgAEjcKDGxpc3RfdGFyZ2V0cxgGIAEoCzIfLnNpbXNpZ2h0LnYxLkxpc3RUYXJnZXRzUmVxdWVzdEgAEj8KEGdldF9pbnRlcmFjdGlvbnMYByABKAsyIy5zaW1zaWdodC52MS5HZXRJbnRlcmFjdGlvbnNSZXF1ZXN0SAASPQoPcnVuX2ludGVyYWN0aW9uGAggASgLMiIuc2ltc2lnaHQudjEuUnVuSW50ZXJhY3Rpb25SZXF1ZXN0SAASOAoNZ2V0X2hvdXNlX21hcBgJIAEoCzIfLnNpbXNpZ2h0LnYxLkdldEhvdXNlTWFwUmVxdWVzdEgAEjEKCW9wZW5fbWVudRgKIAEoCzIcLnNpbXNpZ2h0LnYxLk9wZW5NZW51UmVxdWVzdEgAEjsKDnJlc3BvbmRfZGlhbG9nGAsgASgLMiEuc2ltc2lnaHQudjEuUmVzcG9uZERpYWxvZ1JlcXVlc3RIABIzCgpzZXRfY2FtZXJhGAwgASgLMh0uc2ltc2lnaHQudjEuU2V0Q2FtZXJhUmVxdWVzdEgAEiQKA2tleRgNIAEoCzIVLnNpbXNpZ2h0LnYxLktleUV2ZW50SAASOwoObGlzdF9pbnZlbnRvcnkYDiABKAsyIS5zaW1zaWdodC52MS5MaXN0SW52ZW50b3J5UmVxdWVzdEgAEjEKCW1vdmVfaXRlbRgPIAEoCzIcLnNpbXNpZ2h0LnYxLk1vdmVJdGVtUmVxdWVzdEgAEiYKA3NheRgQIAEoCzIXLnNpbXNpZ2h0LnYxLlNheVJlcXVlc3RIAEIJCgdjb21tYW5kIi0KClNheVJlcXVlc3QSDAoEdGV4dBgBIAEoCRIRCglpbnRlcnJ1cHQYAiABKAgiHwoPT3Blbk1lbnVSZXF1ZXN0EgwKBG1lbnUYASABKAkiGAoIR3JhYktleXMSDAoEa2V5cxgBIAMoCSJDCghLZXlFdmVudBIOCgZmYW1pbHkYASABKAkSCgoCdmsYAiABKAUSDAoEZG93bhgDIAEoCBINCgVzaGlmdBgEIAEoCGIGcHJvdG8z", [file_simsight_v1_companion, file_simsight_v1_game]);
+  fileDesc("ChZzaW1zaWdodC92MS9waXBlLnByb3RvEgtzaW1zaWdodC52MSJBCgVWb2ljZRIMCgRyYXRlGAEgASgFEg4KBnZvbHVtZRgCIAEoBRIMCgRuYW1lGAMgASgJEgwKBGxhbmcYBCABKAkiMgoFSGVsbG8SEwoLbW9kX3ZlcnNpb24YASABKAkSFAoMZ2FtZV92ZXJzaW9uGAIgASgJIp8CCg1Db21tYW5kUmVzdWx0EgoKAmlkGAEgASgJEiwKB291dGNvbWUYAiABKAsyGy5zaW1zaWdodC52MS5Db21tYW5kT3V0Y29tZRIkCgd0YXJnZXRzGAMgAygLMhMuc2ltc2lnaHQudjEuVGFyZ2V0Ei4KDGludGVyYWN0aW9ucxgEIAMoCzIYLnNpbXNpZ2h0LnYxLkludGVyYWN0aW9uEhUKDW5hbWVzX3BlbmRpbmcYBSABKAgSKAoJaG91c2VfbWFwGAYgASgLMhUuc2ltc2lnaHQudjEuSG91c2VNYXASLQoJaW52ZW50b3J5GAcgAygLMhouc2ltc2lnaHQudjEuSW52ZW50b3J5SXRlbRIOCgZvdXRwdXQYCCABKAkiggIKCFRvQnJpZGdlEiMKBWhlbGxvGAEgASgLMhIuc2ltc2lnaHQudjEuSGVsbG9IABInCgVzdGF0ZRgCIAEoCzIWLnNpbXNpZ2h0LnYxLkdhbWVTdGF0ZUgAEiMKBWV2ZW50GAMgASgLMhIuc2ltc2lnaHQudjEuRXZlbnRIABIsCgZyZXN1bHQYBCABKAsyGi5zaW1zaWdodC52MS5Db21tYW5kUmVzdWx0SAASIwoFdm9pY2UYBSABKAsyEi5zaW1zaWdodC52MS5Wb2ljZUgAEiUKBGdyYWIYBiABKAsyFS5zaW1zaWdodC52MS5HcmFiS2V5c0gAQgkKB3BheWxvYWQitQcKBlRvR2FtZRIKCgJpZBgBIAEoCRIxCglzZXRfc3BlZWQYAiABKAsyHC5zaW1zaWdodC52MS5TZXRTcGVlZFJlcXVlc3RIABIzCgpzZWxlY3Rfc2ltGAMgASgLMh0uc2ltc2lnaHQudjEuU2VsZWN0U2ltUmVxdWVzdEgAEjkKDWNhbmNlbF9hY3Rpb24YBCABKAsyIC5zaW1zaWdodC52MS5DYW5jZWxBY3Rpb25SZXF1ZXN0SAASOQoNc2V0X25hcnJhdGlvbhgFIAEoCzIgLnNpbXNpZ2h0LnYxLlNldE5hcnJhdGlvblJlcXVlc3RIABI3CgxsaXN0X3RhcmdldHMYBiABKAsyHy5zaW1zaWdodC52MS5MaXN0VGFyZ2V0c1JlcXVlc3RIABI/ChBnZXRfaW50ZXJhY3Rpb25zGAcgASgLMiMuc2ltc2lnaHQudjEuR2V0SW50ZXJhY3Rpb25zUmVxdWVzdEgAEj0KD3J1bl9pbnRlcmFjdGlvbhgIIAEoCzIiLnNpbXNpZ2h0LnYxLlJ1bkludGVyYWN0aW9uUmVxdWVzdEgAEjgKDWdldF9ob3VzZV9tYXAYCSABKAsyHy5zaW1zaWdodC52MS5HZXRIb3VzZU1hcFJlcXVlc3RIABIxCglvcGVuX21lbnUYCiABKAsyHC5zaW1zaWdodC52MS5PcGVuTWVudVJlcXVlc3RIABI7Cg5yZXNwb25kX2RpYWxvZxgLIAEoCzIhLnNpbXNpZ2h0LnYxLlJlc3BvbmREaWFsb2dSZXF1ZXN0SAASMwoKc2V0X2NhbWVyYRgMIAEoCzIdLnNpbXNpZ2h0LnYxLlNldENhbWVyYVJlcXVlc3RIABIkCgNrZXkYDSABKAsyFS5zaW1zaWdodC52MS5LZXlFdmVudEgAEjsKDmxpc3RfaW52ZW50b3J5GA4gASgLMiEuc2ltc2lnaHQudjEuTGlzdEludmVudG9yeVJlcXVlc3RIABIxCgltb3ZlX2l0ZW0YDyABKAsyHC5zaW1zaWdodC52MS5Nb3ZlSXRlbVJlcXVlc3RIABImCgNzYXkYECABKAsyFy5zaW1zaWdodC52MS5TYXlSZXF1ZXN0SAASJgoDZGV2GBEgASgLMhcuc2ltc2lnaHQudjEuRGV2UmVxdWVzdEgAEjgKDXNhdmVfYW5kX3F1aXQYEiABKAsyHy5zaW1zaWdodC52MS5TYXZlQW5kUXVpdFJlcXVlc3RIAEIJCgdjb21tYW5kIi0KCkRldlJlcXVlc3QSDwoHY29uc29sZRgBIAEoCRIOCgZweXRob24YAiABKAkiFAoSU2F2ZUFuZFF1aXRSZXF1ZXN0Ii0KClNheVJlcXVlc3QSDAoEdGV4dBgBIAEoCRIRCglpbnRlcnJ1cHQYAiABKAgiHwoPT3Blbk1lbnVSZXF1ZXN0EgwKBG1lbnUYASABKAkiGAoIR3JhYktleXMSDAoEa2V5cxgBIAMoCSJDCghLZXlFdmVudBIOCgZmYW1pbHkYASABKAkSCgoCdmsYAiABKAUSDAoEZG93bhgDIAEoCBINCgVzaGlmdBgEIAEoCGIGcHJvdG8z", [file_simsight_v1_companion, file_simsight_v1_game]);
 
 /**
  * @generated from message simsight.v1.Voice
@@ -118,6 +118,13 @@ export type CommandResult = Message<"simsight.v1.CommandResult"> & {
    * @generated from field: repeated simsight.v1.InventoryItem inventory = 7;
    */
   inventory: InventoryItem[];
+
+  /**
+   * DevRequest: what the console printed, or the Python result.
+   *
+   * @generated from field: string output = 8;
+   */
+  output: string;
 };
 
 /**
@@ -285,6 +292,20 @@ export type ToGame = Message<"simsight.v1.ToGame"> & {
      */
     value: SayRequest;
     case: "say";
+  } | {
+    /**
+     * Development only (see DevRequest); 18 is taken by save_and_quit.
+     *
+     * @generated from field: simsight.v1.DevRequest dev = 17;
+     */
+    value: DevRequest;
+    case: "dev";
+  } | {
+    /**
+     * @generated from field: simsight.v1.SaveAndQuitRequest save_and_quit = 18;
+     */
+    value: SaveAndQuitRequest;
+    case: "saveAndQuit";
   } | { case: undefined; value?: undefined };
 };
 
@@ -294,6 +315,60 @@ export type ToGame = Message<"simsight.v1.ToGame"> & {
  */
 export const ToGameSchema: GenMessage<ToGame> = /*@__PURE__*/
   messageDesc(file_simsight_v1_pipe, 4);
+
+/**
+ * Development only: run a console command or Python in the running game and
+ * return what it printed. The bridge accepts it only from this Mac, with the
+ * token in its data folder's dev-console file; the mod runs it only when that
+ * file exists. Exactly one field is set.
+ *
+ * @generated from message simsight.v1.DevRequest
+ */
+export type DevRequest = Message<"simsight.v1.DevRequest"> & {
+  /**
+   * A console command line, as typed in the cheat console.
+   *
+   * @generated from field: string console = 1;
+   */
+  console: string;
+
+  /**
+   * Python source run in the game: statements, and the value of a final
+   * expression is printed (like the interactive prompt).
+   *
+   * @generated from field: string python = 2;
+   */
+  python: string;
+};
+
+/**
+ * Describes the message simsight.v1.DevRequest.
+ * Use `create(DevRequestSchema)` to create a new message.
+ */
+export const DevRequestSchema: GenMessage<DevRequest> = /*@__PURE__*/
+  messageDesc(file_simsight_v1_pipe, 5);
+
+/**
+ * From the setup page, before an update: save the game in its current slot,
+ * the same way as the game's own Save. The save runs over the next game
+ * ticks, so the answer comes in steps: send the same command again while
+ * the reason is "saving". ok means the game is saved. Other reasons:
+ * "save_locked" (the game cannot save right now, e.g. during a travel),
+ * "never_saved" (no save slot yet: save once from the game menu),
+ * "save_failed", "not_in_game". The mod has no safe way to quit the game,
+ * so it only saves: the player quits the game after.
+ *
+ * @generated from message simsight.v1.SaveAndQuitRequest
+ */
+export type SaveAndQuitRequest = Message<"simsight.v1.SaveAndQuitRequest"> & {
+};
+
+/**
+ * Describes the message simsight.v1.SaveAndQuitRequest.
+ * Use `create(SaveAndQuitRequestSchema)` to create a new message.
+ */
+export const SaveAndQuitRequestSchema: GenMessage<SaveAndQuitRequest> = /*@__PURE__*/
+  messageDesc(file_simsight_v1_pipe, 6);
 
 /**
  * Windows: something for the screen reader to say (the bridge's
@@ -318,7 +393,7 @@ export type SayRequest = Message<"simsight.v1.SayRequest"> & {
  * Use `create(SayRequestSchema)` to create a new message.
  */
 export const SayRequestSchema: GenMessage<SayRequest> = /*@__PURE__*/
-  messageDesc(file_simsight_v1_pipe, 5);
+  messageDesc(file_simsight_v1_pipe, 7);
 
 /**
  * Open one of the mod's own menus on the Mac (from a keyboard shortcut or the
@@ -340,7 +415,7 @@ export type OpenMenuRequest = Message<"simsight.v1.OpenMenuRequest"> & {
  * Use `create(OpenMenuRequestSchema)` to create a new message.
  */
 export const OpenMenuRequestSchema: GenMessage<OpenMenuRequest> = /*@__PURE__*/
-  messageDesc(file_simsight_v1_pipe, 6);
+  messageDesc(file_simsight_v1_pipe, 8);
 
 /**
  * @generated from message simsight.v1.GrabKeys
@@ -357,7 +432,7 @@ export type GrabKeys = Message<"simsight.v1.GrabKeys"> & {
  * Use `create(GrabKeysSchema)` to create a new message.
  */
 export const GrabKeysSchema: GenMessage<GrabKeys> = /*@__PURE__*/
-  messageDesc(file_simsight_v1_pipe, 7);
+  messageDesc(file_simsight_v1_pipe, 9);
 
 /**
  * A key from the Mac key helper, in the mod's (Windows) key terms.
@@ -396,5 +471,5 @@ export type KeyEvent = Message<"simsight.v1.KeyEvent"> & {
  * Use `create(KeyEventSchema)` to create a new message.
  */
 export const KeyEventSchema: GenMessage<KeyEvent> = /*@__PURE__*/
-  messageDesc(file_simsight_v1_pipe, 8);
+  messageDesc(file_simsight_v1_pipe, 10);
 

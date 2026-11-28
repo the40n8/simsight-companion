@@ -15,7 +15,9 @@ from typing import TYPE_CHECKING, Any, Callable
 import sims4.commands
 
 import simsight_lang as lang
+import simsight_icons as icons
 import simsight_log
+import simsight_placeholder as placeholder
 import simsight_patch
 import simsight_pump as pump
 import simsight_settings as settings
@@ -288,7 +290,10 @@ def _value_text(row: Row) -> str:
 
 
 def _label(row: Row) -> str:
-    return str(lang.t(row.term))
+    # Capitalized: terms without a translation ('scanner range') come back as
+    # their lowercase key.
+    label = str(lang.t(row.term))
+    return label[:1].upper() + label[1:]
 
 
 # ------------------------------------------------------------------ applying
@@ -422,6 +427,15 @@ _APPLY: dict[str, Callable[[Any], None]] = {
     'tooltip_delay': _apply_tooltip_delay,
     'scanner_range': _apply_scanner_range,
 }
+
+
+def apply_setting(key: str, value: Any) -> None:
+    """Set one option by its settings key, as its Settings row would."""
+    row = next((r for r in ROWS if r.key == key), None)
+    if row is not None:
+        _apply(row, value)
+    else:
+        settings.set(key, value)
 
 
 def _apply(row: Row, value: Any) -> None:
@@ -735,6 +749,10 @@ def _add_scanner_rows(dialog: Any, groups: list[Any], current: tuple[Any, Any]) 
     for group_key, entries in groups:
         subs = scanner.subs_in(entries)
         label = scanner.GROUP_TERMS.get(group_key)
+        # The group row's picture: its first thing's (a row with none showed
+        # the game's red X).
+        first = manager.get(entries[0].obj_id) if entries else None
+        group_icon, group_icon_info = icons.row_icon(first)
         dialog.add_row(
             ObjectPickerRow(
                 option_id=option,
@@ -749,7 +767,8 @@ def _add_scanner_rows(dialog: Any, groups: list[Any], current: tuple[Any, Any]) 
                     )
                 ),
                 row_tooltip=None,
-                icon=None,
+                icon=group_icon,
+                icon_info=group_icon_info,
                 tag=('group', group_key),
             )
         )
@@ -800,7 +819,9 @@ def show_scanner_window(group: Any = None) -> bool:
         total = sum(len(entries) for _key, entries in groups)
         dialog = picker(
             'Scanner',
-            f'{total} things in {len(groups)} categories around the active Sim. Pick a row to move the scanner there.',
+            f'{total} {"thing" if total == 1 else "things"} in {len(groups)}'
+            f' {"category" if len(groups) == 1 else "categories"} around the active Sim.'
+            ' Pick a row to move the scanner there.',
         )
         if dialog is None:
             return False
@@ -825,7 +846,6 @@ def _fallback_name(entry: Any, icon_info: Any) -> tuple[Any, Any]:
 
 def _object_name(entry: Any, obj: Any) -> tuple[Any, Any]:
     """Name and icon of a scanner entry whose object still exists."""
-    from sims4.localization import LocalizationHelperTuning
 
     try:
         from distributor.shared_messages import IconInfoData
@@ -836,7 +856,7 @@ def _object_name(entry: Any, obj: Any) -> tuple[Any, Any]:
     if entry.name:
         return raw_text(entry.name), icon_info
     try:
-        return LocalizationHelperTuning.get_object_name(obj), icon_info
+        return placeholder.object_name(obj), icon_info
     except Exception:
         simsight_log.error('menu: object name')
     return _fallback_name(entry, icon_info)
