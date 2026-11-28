@@ -875,8 +875,14 @@ def build_actions() -> bool:
     return show_window('build actions', 'build actions instructions', rows)
 
 
+def _capital(text: str) -> str:
+    """A row label starts with a capital ('phone companion' showed lowercase:
+    terms without a translation come back as their lowercase key)."""
+    return text[:1].upper() + text[1:]
+
+
 def _rows(actions: Sequence[Action]) -> list[Row]:
-    return [(menu.raw_text(lang.t(label)), None, callback) for label, callback in actions]
+    return [(menu.raw_text(_capital(lang.t(label))), None, callback) for label, callback in actions]
 
 
 def _group(title: str, actions: Sequence[Action]) -> Action:
@@ -896,8 +902,18 @@ def _nearby_objects() -> bool:
 
     if scanner.enabled():
         return menu.show_scanner_window(group=scanner.OBJECTS)
-    _say('enable the scanner first')
-    return False
+
+    # Not a dead end ("Enable the scanner first." left the player to find the
+    # setting): offer to turn it on here.
+    def turn_on() -> bool:
+        menu.apply_setting('scanner', True)
+        return menu.show_scanner_window(group=scanner.OBJECTS)
+
+    return show_window(
+        'nearby objects',
+        'scanner is off',
+        _rows([('turn the scanner on', turn_on), ('back to accessibility menu', open_hub)]),
+    )
 
 
 def _travel() -> bool:

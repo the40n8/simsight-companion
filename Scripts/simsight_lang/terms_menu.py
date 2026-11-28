@@ -19,6 +19,11 @@ TERMS: dict[str, dict[str, str]] = {
         'pl': 'Wróć do menu dostępności',
     },
     'enable the scanner first': {'en': 'Enable the scanner first.', 'pl': 'Najpierw włącz skaner.'},
+    'scanner is off': {
+        'en': 'The scanner is off. It lists the Sims and objects around you. Turn it on to see them.',
+        'pl': 'Skaner jest wyłączony. Pokazuje Simów i obiekty wokół ciebie. Włącz go, aby je zobaczyć.',
+    },
+    'turn the scanner on': {'en': 'Turn the scanner on', 'pl': 'Włącz skaner'},
     'guided placement': {'en': 'Guided placement', 'pl': 'Umieszczanie wspomagane'},
     'undo last accessible placement': {
         'en': 'Undo last accessible placement',
