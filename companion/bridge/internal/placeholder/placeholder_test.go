@@ -9,17 +9,19 @@ import (
 
 func TestClean(t *testing.T) {
 	cases := map[string]string{
-		"DEBUG":                  "",
-		" Debug. ":               "",
-		"***LOC 0x1A2B3C4D***":   "",
-		"Puddle":                 "Puddle",
-		"Career: None":           "Career: None",
-		"Debugging Skill":        "Debugging Skill",
-		"DEBUG. Mop":             "Mop",
-		"Mop. DEBUG":             "Mop",
-		"Name: DEBUG, 3 options": "Name, 3 options",
-		"Clean up DEBUG":         "Clean up",
-		"Debug Fill Needs":       "Fill Needs",
+		"DEBUG":                             "",
+		"** DEBUG **":                       "",
+		"dirtMoundGENdirt placeholder name": "",
+		" Debug. ":                          "",
+		"***LOC 0x1A2B3C4D***":              "",
+		"Puddle":                            "Puddle",
+		"Career: None":                      "Career: None",
+		"Debugging Skill":                   "Debugging Skill",
+		"DEBUG. Mop":                        "Mop",
+		"Mop. DEBUG":                        "Mop",
+		"Name: DEBUG, 3 options":            "Name, 3 options",
+		"Clean up DEBUG":                    "Clean up",
+		"Debug Fill Needs":                  "Fill Needs",
 	}
 	for in, want := range cases {
 		if got := Clean(in); got != want {

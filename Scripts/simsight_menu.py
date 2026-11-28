@@ -16,6 +16,7 @@ import sims4.commands
 
 import simsight_lang as lang
 import simsight_log
+import simsight_placeholder as placeholder
 import simsight_patch
 import simsight_pump as pump
 import simsight_settings as settings
@@ -825,7 +826,6 @@ def _fallback_name(entry: Any, icon_info: Any) -> tuple[Any, Any]:
 
 def _object_name(entry: Any, obj: Any) -> tuple[Any, Any]:
     """Name and icon of a scanner entry whose object still exists."""
-    from sims4.localization import LocalizationHelperTuning
 
     try:
         from distributor.shared_messages import IconInfoData
@@ -836,7 +836,7 @@ def _object_name(entry: Any, obj: Any) -> tuple[Any, Any]:
     if entry.name:
         return raw_text(entry.name), icon_info
     try:
-        return LocalizationHelperTuning.get_object_name(obj), icon_info
+        return placeholder.object_name(obj), icon_info
     except Exception:
         simsight_log.error('menu: object name')
     return _fallback_name(entry, icon_info)

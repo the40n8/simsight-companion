@@ -18,7 +18,7 @@ var (
 	// Never display or announce these words (the maintainer, 2026-11-28).
 	words = regexp.MustCompile(`(?i)\b(?:debug|placeholder)\b`)
 	// A whole text, or one part of it, that is only a placeholder.
-	whole = regexp.MustCompile(`(?i)^(?:debug|placeholder|todo|missing\s*string)$|^\*{2,}.*\*{2,}$|^0x[0-9a-f]{6,16}$`)
+	whole = regexp.MustCompile(`(?i)^(?:debug|placeholder|todo|missing\s*string)$|placeholder\s+name$|^\*{2,}.*\*{2,}$|^0x[0-9a-f]{6,16}$`)
 	// Parts of a line: "DEBUG. Mop", "Name: DEBUG, 3 options".
 	separator = regexp.MustCompile(`\s*[.,;:\n|]\s+|\s*\n\s*|\s+-\s+`)
 	spaces    = regexp.MustCompile(`[ \t]{2,}`)

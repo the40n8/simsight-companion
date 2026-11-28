@@ -51,10 +51,10 @@ from indexed_manager import CallbackTypes
 from objects.components import types as component_types
 from objects.hovertip import TooltipFields
 from protocolbuffers import UI_pb2 as ui_protocols
-from sims4.localization import LocalizationHelperTuning
 
 from simsight_commands import console_command
 import simsight_log
+import simsight_placeholder as placeholder
 import simsight_patch
 import simsight_settings as settings
 
@@ -204,7 +204,7 @@ def stamp(obj: Any, force: bool = False, inventory: bool = False) -> bool:
     if not _should_stamp(obj, force, inventory):
         return False
     try:
-        name = LocalizationHelperTuning.get_object_name(obj)
+        name = placeholder.object_name(obj)  # never EA's '** DEBUG **'
         if name is None:
             return False
         if obj.get_component(component_types.TOOLTIP_COMPONENT) is not None:

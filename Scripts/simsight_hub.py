@@ -13,6 +13,7 @@ import simsight_contacts as contacts
 import simsight_lang as lang
 from simsight_commands import console_command
 import simsight_log
+import simsight_placeholder as placeholder
 import simsight_names as names
 import simsight_menu as menu
 import simsight_pump as pump
@@ -479,7 +480,6 @@ def inventory_item_menu(obj_id: int) -> bool:
         # Not the active Sim's own inventory: EA's menu as usual.
         send_ui('A11yInvItemActions')
         return False
-    from sims4.localization import LocalizationHelperTuning
 
     rows: list[Row] = [
         (menu.raw_text(lang.t('item actions')), None, lambda: send_ui('A11yInvItemActions'))
@@ -489,7 +489,7 @@ def inventory_item_menu(obj_id: int) -> bool:
         'inventory item',
         'inventory item instructions',
         rows,
-        localized_title=LocalizationHelperTuning.get_object_name(obj),
+        localized_title=placeholder.object_name(obj),
     )
 
 
@@ -512,7 +512,6 @@ def confirm_sell_all(sim_id: int, obj_id: int) -> bool:
     sim, obj = _checked_item(sim_id, obj_id)
     if obj is None:
         return False
-    from sims4.localization import LocalizationHelperTuning
 
     count = obj.stack_count()
     every = _price_text(_sell_price(sim, obj, count), _currency())
@@ -527,7 +526,7 @@ def confirm_sell_all(sim_id: int, obj_id: int) -> bool:
             ),
             (menu.raw_text(lang.t('no keep them')), None, lambda: _say('nothing sold')),
         ],
-        localized_title=LocalizationHelperTuning.get_object_name(obj),
+        localized_title=placeholder.object_name(obj),
     )
 
 
@@ -603,12 +602,11 @@ def sell_window(sim_id: int, obj_id: int) -> bool:
     sim, obj = _checked_item(sim_id, obj_id)
     if obj is None:
         return False
-    from sims4.localization import LocalizationHelperTuning
     from ui.ui_dialog_picker import PurchasePickerRow, UiSellPicker
 
     if _state.sell_factory is None:
         _state.sell_factory = UiSellPicker.TunableFactory()
-    name = LocalizationHelperTuning.get_object_name(obj)
+    name = placeholder.object_name(obj)
     dialog = _state.sell_factory.default(
         sim,
         title=lambda *_args, **_kwargs: name,

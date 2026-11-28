@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 import simsight_log
+import simsight_placeholder as placeholder
 from simsight_placeholder import clean_or
 
 from .state import _state
@@ -174,18 +175,20 @@ def object_name(obj: Any) -> str:
     custom = _custom_name(obj)
     if custom:
         return custom
-    fallback = _pretty(getattr(obj.definition, 'name', '') or type(obj).__name__)
+    fallback = placeholder.table_name(obj) or _pretty(
+        getattr(obj.definition, 'name', '') or type(obj).__name__
+    )
     try:
         raw = obj.catalog_name
         key = int(getattr(raw, 'hash', raw)) & 0xFFFFFFFF
     except (AttributeError, TypeError, ValueError):
         key = 0  # no catalog name: the tuning name will do
-    if not key:
-        return fallback
+    if not key or placeholder.is_placeholder_key(key):
+        return fallback  # EA's "** DEBUG **" and missing names
     cached = _cached_text(key)
     if cached is None:
         return fallback
-    return _fill_tokens(cached, []) or fallback
+    return clean_or(_fill_tokens(cached, []), fallback)
 
 
 def _loc_key_text(key: int) -> str:

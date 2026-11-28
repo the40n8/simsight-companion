@@ -6,12 +6,20 @@ as their catalog name; it was shown on hover, spoken and sent to the phone
 the narrator's screen text): placeholder words are removed, and a text that
 was only a placeholder becomes empty, so the caller's fallback is used.
 
-Imports nothing from the mod, so any module can use it.
+Object names: tools/name_census.py lists, from the game files, every
+string key that is a placeholder and a readable name for each object that
+has one (simsight_placeholder_names); object_name() uses it, so the hover
+tip, the scanner and the phone say "Small puddle", not EA's "** DEBUG **".
+
+Imports nothing from the mod but its own data table, so any module can use it.
 """
 
 from __future__ import annotations
 
 import re
+from typing import Any
+
+from simsight_placeholder_names import FALLBACK_NAMES, PLACEHOLDER_NAME_KEYS
 
 
 # Words EA leaves in unfinished strings. Matched as whole words, any case:
@@ -20,6 +28,7 @@ _WORDS = re.compile(r'\b(?:debug|placeholder)\b', re.IGNORECASE)
 # A whole text (or one part of it) that is only a placeholder.
 _WHOLE = re.compile(
     r'^(?:debug|placeholder|todo|missing\s*string)$'  # not none/temp: real text says them
+    r'|placeholder\s+name$'  # 'dirtMoundGENdirt placeholder name'
     r'|^\*{2,}.*\*{2,}$'  # ***LOC KEY 0x0123ABCD***
     r'|^0x[0-9a-f]{6,16}$',  # a bare string key
     re.IGNORECASE,
@@ -60,3 +69,44 @@ def clean(text: str) -> str:
 def clean_or(text: str, fallback: str) -> str:
     """clean(text), or the cleaned fallback when nothing real is left."""
     return clean(text) or clean(fallback)
+
+
+def _readable(tuning_name: str) -> str:
+    """'Puddle_Medium' -> 'Puddle medium' (last resort, when the table has none)."""
+    name = re.sub(r'([a-z])([A-Z])', r'\1 \2', tuning_name.replace('_', ' ')).strip()
+    name = re.sub(r'^(?:object|obj)\s+', '', name, flags=re.IGNORECASE)
+    return name[:1].upper() + name[1:].lower() if name else ''
+
+
+def is_placeholder_key(key: int) -> bool:
+    return (int(key) & 0xFFFFFFFF) in PLACEHOLDER_NAME_KEYS
+
+
+def table_name(obj: Any) -> str:
+    """The census table's readable name for this object's tuning, or ''."""
+    return FALLBACK_NAMES.get(int(getattr(obj, 'guid64', 0) or 0), '')
+
+
+def fallback_name(obj: Any) -> str:
+    """A readable English name for an object whose catalog name is a placeholder."""
+    name = table_name(obj)
+    if name:
+        return name
+    definition = getattr(obj, 'definition', None)
+    return clean(_readable(str(getattr(definition, 'name', '') or type(obj).__name__)))
+
+
+def object_name(obj: Any) -> Any:
+    """The object's localized name (EA's get_object_name), with a readable
+    fallback when EA's is a placeholder; None when there is nothing to say."""
+    from sims4.localization import LocalizationHelperTuning
+
+    name = LocalizationHelperTuning.get_object_name(obj)
+    try:
+        key = int(getattr(name, 'hash', 0) or 0)
+    except (TypeError, ValueError):
+        key = 0
+    if name is not None and not is_placeholder_key(key):
+        return name
+    fallback = fallback_name(obj)
+    return LocalizationHelperTuning.get_raw_text(fallback) if fallback else None

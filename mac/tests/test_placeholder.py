@@ -62,3 +62,19 @@ class Placeholder(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ObjectNames(unittest.TestCase):
+    def test_puddle_gets_a_readable_name(self):
+        import types
+
+        from simsight_placeholder import fallback_name, is_placeholder_key
+
+        self.assertTrue(is_placeholder_key(0xACCC0AD7))  # '** DEBUG **'
+        self.assertTrue(is_placeholder_key(0))
+        puddle = types.SimpleNamespace(guid64=15017, definition=None)
+        self.assertEqual(fallback_name(puddle), 'Small puddle')
+        unknown = types.SimpleNamespace(
+            guid64=1, definition=types.SimpleNamespace(name='object_GooPile_Big')
+        )
+        self.assertEqual(fallback_name(unknown), 'Goo pile big')
