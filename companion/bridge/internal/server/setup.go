@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/the40n8/simsight-companion/companion/bridge/internal/osutil"
 	"github.com/the40n8/simsight-companion/companion/bridge/internal/pairing"
@@ -33,11 +35,16 @@ type Setup struct {
 	OnDone func()
 	// Updates checks and installs new versions; nil hides that part.
 	Updates *update.Updater
+	// Game sends commands to the running game (saving before an update);
+	// nil when the page is served with the game closed.
+	Game GameFunc
 
-	mu         sync.Mutex
-	latest     string // latest release found by "Check for updates"
-	updateNote string // what the last update action did, shown once
-	updateBad  bool
+	mu          sync.Mutex
+	latest      string // latest release found by "Check for updates"
+	updateNote  string // what the last update action did, shown once
+	updateBad   bool
+	justUpdated string        // this start is the first of this version (Updated)
+	saveEvery   time.Duration // between asks while the game saves (0: a second)
 }
 
 func NewSetup(dir string, port int, links LinkFunc) *Setup {
@@ -61,8 +68,7 @@ type setupData struct {
 	Errors              map[string]string
 	Finished            bool
 	Update              updateView
-	UpdateNote          string
-	UpdateBad           bool
+	JustUpdated         string
 }
 
 func (s *Setup) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -72,7 +78,7 @@ func (s *Setup) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	h := w.Header()
 	h.Set("Cache-Control", "no-store")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src '"+setupScriptHash+"'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'")
 	h.Set("X-Frame-Options", "DENY")
 	// Not no-referrer: browsers then send "Origin: null" with the form,
 	// which sameOrigin refuses (sandboxed pages of other sites send it too).
@@ -84,7 +90,14 @@ func (s *Setup) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
+		if r.URL.Query().Get("progress") == "1" {
+			s.progress(w)
+			return
+		}
 		d := s.data(cfg)
+		s.mu.Lock()
+		d.JustUpdated, s.justUpdated = s.justUpdated, ""
+		s.mu.Unlock()
 		switch r.URL.Query().Get("saved") {
 		case "1":
 			d.Saved = "Saved. " + s.when()
@@ -92,10 +105,7 @@ func (s *Setup) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			d.Saved = "New pairing key saved. " + s.when() + " Then pair each phone again with the 6-digit code."
 		}
 		if r.URL.Query().Get("update") == "1" {
-			s.mu.Lock()
-			d.UpdateNote, d.UpdateBad = s.updateNote, s.updateBad
-			s.updateNote = ""
-			s.mu.Unlock()
+			d.Update.Note, d.Update.NoteBad = s.takeNote()
 		}
 		s.render(w, d, http.StatusOK)
 	case http.MethodPost:
@@ -112,7 +122,9 @@ func (s *Setup) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "reset":
 			s.reset(w, r, cfg)
 		case "update-check", "update-get", "update-install":
-			s.updateAction(w, r, r.PostForm.Get("action"))
+			s.updateAction(w, r, cfg, r.PostForm.Get("action"))
+		case "save-game":
+			s.saveAction(w, r, cfg)
 		case "update-channel":
 			s.channelAction(w, r, cfg)
 		case "done":
@@ -399,13 +411,18 @@ a{color:inherit;text-underline-offset:.2em}
 .problems{background:var(--bad-bg);border:2px solid var(--bad)}
 .problems h2{margin-top:0}
 code{font-size:.9em;word-break:break-all}
+button[aria-disabled=true]{opacity:.65;cursor:progress}
+progress{display:block;width:100%;height:1.2rem;margin:.4rem 0;accent-color:var(--accent)}
+progress[hidden]{display:none}
+.progress{font-weight:600;margin:.3rem 0}
+.progress:empty{margin:0}
 </style></head><body><main>
 <h1>SimSight setup</h1>
 {{if .Finished}}
 <p role="status" class="note saved">Finished. You can close this browser tab.</p>
 {{else}}
 {{if .Saved}}<p role="status" class="note saved">{{.Saved}}</p>{{end}}
-{{if .UpdateNote}}<p {{if .UpdateBad}}role="alert" class="note problems"{{else}}role="status" class="note saved"{{end}}>{{.UpdateNote}}</p>{{end}}
+{{if .JustUpdated}}<p role="status" class="note saved">SimSight updated to {{.JustUpdated}}.</p>{{end}}
 {{if .Problems}}<div class="note problems" role="alert">
 <h2>{{len .Problems}} {{if eq (len .Problems) 1}}problem{{else}}problems{{end}}, nothing was saved</h2>
 <ul>{{range .Problems}}<li><a href="#{{.ID}}">{{.Error}}</a></li>{{end}}</ul>
@@ -420,41 +437,7 @@ code{font-size:.9em;word-break:break-all}
 <p>To pair a phone, start the game, load a household, press Option Command A, then choose phone companion.</p>{{end}}
 </section>
 
-{{with .Update}}{{if .Shown}}
-<h2 id="update">SimSight version</h2>
-<section>
-<p>{{if .Released}}Installed: SimSight {{.Version}}.{{else}}Installed: built from the source code ({{.Version}}).{{end}}{{if .Latest}} Latest {{if eq .Channel "testing"}}version (testing){{else}}release{{end}}: {{.Latest}}.{{end}}</p>
-{{if .Ready}}
-{{if $.Running}}<p>Update {{.Ready}} is downloaded. It is installed when you quit the game; the next game start uses it.</p>
-{{else}}{{if .LastProblem}}<p class="error">The last install did not finish: {{.LastProblem}}</p>{{end}}
-<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-<p class="hint" id="hint-install">It backs up your game settings and saves first, like the installer. Takes a minute.</p>
-<p><button type="submit" name="action" value="update-install" aria-describedby="hint-install">Install SimSight {{.Ready}} now</button></p></form>{{end}}
-{{else if .Newer}}
-<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-<p class="hint" id="hint-get">{{if $.Running}}Downloads it now; it is installed when you quit the game.{{else}}Downloads and installs it. It backs up your game settings and saves first, like the installer. Takes a minute or two.{{end}}</p>
-<p><button type="submit" name="action" value="update-get" aria-describedby="hint-get">{{if $.Running}}Download SimSight {{.Latest}}{{else}}Download and install SimSight {{.Latest}}{{end}}</button></p></form>
-{{else}}
-<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-<p><button type="submit" name="action" value="update-check" class="secondary">Check for updates</button></p></form>
-{{end}}
-<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-<fieldset>
-<legend>Versions offered</legend>
-<div class="choice">
-<input type="radio" id="channel-stable" name="channel" value="stable" aria-describedby="hint-stable"{{if eq .Channel "stable"}} checked{{end}}>
-<label for="channel-stable">Stable (default)</label>
-<p class="hint" id="hint-stable">The versions everyone gets, once they were tried.</p>
-</div>
-<div class="choice">
-<input type="radio" id="channel-testing" name="channel" value="testing" aria-describedby="hint-testing"{{if eq .Channel "testing"}} checked{{end}}>
-<label for="channel-testing">Testing</label>
-<p class="hint" id="hint-testing">New versions before everyone else, to try them first. They can have problems; your saves are backed up before each install, as always.</p>
-</div>
-</fieldset>
-<p><button type="submit" name="action" value="update-channel" class="secondary">Save the versions offered</button></p></form>
-</section>
-{{end}}{{end}}
+{{template "update" .}}
 
 <form method="post" action="/setup">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -523,7 +506,138 @@ code{font-size:.9em;word-break:break-all}
 <p><button type="submit" name="action" value="done" class="secondary">Done</button></p>
 </form>{{end}}
 {{end}}
-</main></body></html>`)))
+</main><script>` + setupScript + `</script></body></html>
+{{- define "update"}}{{with .Update}}{{if .Shown}}<div id="update-part">
+<h2 id="update">SimSight version</h2>
+<section>
+<p>{{if .Released}}Installed: SimSight {{.Version}}.{{else}}Installed: built from the source code ({{.Version}}).{{end}}{{if .Latest}} Latest {{if eq .Channel "testing"}}version (testing){{else}}release{{end}}: {{.Latest}}.{{end}}</p>
+{{if .Note}}<p id="update-result" tabindex="-1" {{if .NoteBad}}role="alert" class="note problems"{{else}}role="status" class="note saved"{{end}}>{{.Note}}</p>{{end}}
+{{if .Ready}}
+{{if $.Running}}{{if not .Note}}<p>SimSight {{.Ready}} is downloaded. Installed when you quit the game; the next start uses it.</p>{{end}}
+{{if .CanSave}}<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<p class="hint" id="hint-save">Saves the game in its current slot, like Save in the game menu. Then quit the game: the update is installed as it closes.</p>
+<p><button type="submit" name="action" value="save-game" aria-describedby="hint-save" data-busy="Saving the game…" data-wait="Saving the game. Wait until it says saved before you quit.">Save the game now</button></p>
+<p class="progress" role="status" data-status></p></form>{{end}}
+{{else}}{{if .LastProblem}}<p class="error">The last install did not finish: {{.LastProblem}}</p>{{end}}
+<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<p class="hint" id="hint-install">It backs up your game settings and saves first, like the installer. Takes a minute.</p>
+<p><button type="submit" name="action" value="update-install" aria-describedby="hint-install" data-busy="Installing SimSight {{.Ready}}…" data-wait="Installing SimSight {{.Ready}}. This takes a minute. Do not start the game yet.">Install SimSight {{.Ready}} now</button></p>
+<p class="progress" role="status" data-status></p></form>{{end}}
+{{else if .Newer}}
+<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<p class="hint" id="hint-get">{{if $.Running}}Downloads it now; it is installed when you quit the game.{{else}}Downloads and installs it. It backs up your game settings and saves first, like the installer. Takes a minute or two.{{end}}</p>
+<p><button type="submit" name="action" value="update-get" aria-describedby="hint-get" data-busy="Downloading SimSight {{.Latest}}…" data-wait="Downloading SimSight {{.Latest}}."{{if not $.Running}} data-after="Downloaded. Installing SimSight {{.Latest}}. This takes a minute. Do not start the game yet."{{end}}>{{if $.Running}}Download SimSight {{.Latest}}{{else}}Download and install SimSight {{.Latest}}{{end}}</button></p>
+<progress hidden aria-label="Download"></progress>
+<p class="progress" role="status" data-status></p></form>
+{{else}}
+<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<p><button type="submit" name="action" value="update-check" class="secondary" data-busy="Checking for updates…" data-wait="Checking for updates.">Check for updates</button></p>
+<p class="progress" role="status" data-status></p></form>
+{{end}}
+<form method="post" action="/setup"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<fieldset>
+<legend>Versions offered</legend>
+<div class="choice">
+<input type="radio" id="channel-stable" name="channel" value="stable" aria-describedby="hint-stable"{{if eq .Channel "stable"}} checked{{end}}>
+<label for="channel-stable">Stable (default)</label>
+<p class="hint" id="hint-stable">The versions everyone gets, once they were tried.</p>
+</div>
+<div class="choice">
+<input type="radio" id="channel-testing" name="channel" value="testing" aria-describedby="hint-testing"{{if eq .Channel "testing"}} checked{{end}}>
+<label for="channel-testing">Testing</label>
+<p class="hint" id="hint-testing">New versions before everyone else, to try them first. They can have problems; your saves are backed up before each install, as always.</p>
+</div>
+</fieldset>
+<p><button type="submit" name="action" value="update-channel" class="secondary">Save the versions offered</button></p></form>
+</section>
+</div>{{end}}{{end}}{{end}}`)))
+
+// setupScript makes the update buttons say what they are doing: once
+// pressed, a button is marked busy (pressing again does nothing), its label
+// says what is happening, the status line next to it follows the download,
+// and the result replaces the update part of the page, focused so screen
+// readers read it. Without it the forms still work (server redirects).
+// The status line changes every 10 percent (screen readers read each
+// change), the bar every second. The Content-Security-Policy allows this
+// script only, by its hash: no comments inside it, html/template removes
+// them and the hash would no longer match (a test checks).
+const setupScript = `
+(function () {
+  function result() {
+    var note = document.getElementById('update-result');
+    if (note) note.focus();
+  }
+  if (location.hash === '#update') result();
+  if (!window.fetch || !window.URLSearchParams || !window.FormData) return;
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target, part = document.getElementById('update-part');
+    var button = ev.submitter || form.querySelector('button[type=submit]');
+    if (!part || !part.contains(form) || !button || !button.getAttribute('data-busy')) return;
+    ev.preventDefault();
+    if (form.getAttribute('data-sending')) return;
+    form.setAttribute('data-sending', '1');
+    var label = button.textContent;
+    var status = form.querySelector('[data-status]'), bar = form.querySelector('progress');
+    var body = new URLSearchParams(new FormData(form));
+    body.set(button.name, button.value);
+    button.setAttribute('aria-disabled', 'true');
+    button.textContent = button.getAttribute('data-busy');
+    status.textContent = button.getAttribute('data-wait');
+    var said = -1, timer = null;
+    if (bar) timer = setInterval(function () {
+      fetch('/setup?progress=1', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (p) {
+        if (!p.busy) {
+          if (said >= 0 && button.getAttribute('data-after')) {
+            bar.hidden = true;
+            status.textContent = button.getAttribute('data-after');
+            said = -2;
+          }
+          return;
+        }
+        if (p.total > 0) {
+          var pct = Math.min(100, Math.floor(p.done * 100 / p.total));
+          bar.hidden = false;
+          bar.max = p.total;
+          bar.value = p.done;
+          if (Math.floor(pct / 10) !== said) {
+            said = Math.floor(pct / 10);
+            status.textContent = 'Downloading: ' + pct + ' percent, ' + mb(p.done) + ' of ' + mb(p.total) + '.';
+          }
+        } else if (Math.floor(p.done / 10485760) !== said) {
+          said = Math.floor(p.done / 10485760);
+          status.textContent = 'Downloading: ' + mb(p.done) + ' so far.';
+        }
+      }).catch(function () {});
+    }, 1000);
+    fetch('/setup', {method: 'POST', body: body, headers: {'X-SimSight-Page': '1'}}).then(function (r) {
+      return r.text().then(function (text) {
+        if (!r.ok) throw new Error(text.trim().slice(0, 300));
+        var holder = document.createElement('div');
+        holder.innerHTML = text;
+        var fresh = holder.querySelector('#update-part');
+        if (!fresh) throw new Error('');
+        clearInterval(timer);
+        part.replaceWith(fresh);
+        result();
+      });
+    }).catch(function (err) {
+      clearInterval(timer);
+      form.removeAttribute('data-sending');
+      button.removeAttribute('aria-disabled');
+      button.textContent = label;
+      if (bar) bar.hidden = true;
+      status.className = 'error';
+      status.textContent = (err && err.message ? err.message + ' ' : 'The page lost its link to SimSight. ') + 'Open this page again and check what happened.';
+    });
+  });
+})();
+`
+
+var setupScriptHash = func() string {
+	sum := sha256.Sum256([]byte(setupScript))
+	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+}()
 
 func localize(page string) string {
 	return strings.NewReplacer("this Mac", "this "+osutil.Computer(), "Option Command A", osutil.MenuKeys()).Replace(page)

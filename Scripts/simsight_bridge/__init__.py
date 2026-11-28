@@ -27,6 +27,7 @@ Parts (each imports only parts listed above it):
   inventory   moving items between inventories
   routefail   blocked Sims reported to the phone
   menus       targets and pie menus played from the phone
+  savegame    saving the game from the setup page, before an update
   commands    the phone's commands and their results
   tick        the game's tick
   startup     hooks and the bridge process, once at load

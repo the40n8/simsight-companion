@@ -14,6 +14,7 @@ from .house import _set_camera
 from .inventory import list_inventory, move_item
 from .menus import get_interactions, list_targets, run_interaction
 from .pipe import send
+from .savegame import save_and_quit
 from .state import _in_game, _state, log
 
 
@@ -191,6 +192,8 @@ _IN_GAME_COMMANDS: tuple[tuple[str, Callable[[Json], Answer]], ...] = (
     ('getInteractions', _cmd_get_interactions),
     ('runInteraction', _cmd_run_interaction),
     ('cancelAction', _cmd_cancel_action),
+    # From the setup page before an update; untested in the real game (savegame.py).
+    ('saveAndQuit', save_and_quit),
 )
 
 

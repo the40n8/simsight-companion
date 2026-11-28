@@ -236,6 +236,7 @@ func run() error {
 	update.Cleanup()
 	setup := server.NewSetup(*dataDir, cfg.Port, links)
 	setup.Updates = upd
+	setup.Game = h.Command
 	ln, err := net.Listen("tcp", listen)
 	if err != nil {
 		// Another game session or bridge holds the port: keep speech working.
@@ -297,6 +298,7 @@ func run() error {
 	// release found by a quiet check a minute after the game starts.
 	var updateNews atomic.Pointer[string]
 	if tag := upd.JustInstalled(); tag != "" {
+		setup.Updated(tag)
 		news := "SimSight updated to version " + strings.TrimPrefix(tag, "v") + "."
 		updateNews.Store(&news)
 	} else if upd.Released() {

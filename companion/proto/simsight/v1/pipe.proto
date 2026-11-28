@@ -70,6 +70,7 @@ message ToGame {
     SayRequest say = 16;
     // Development only (see DevRequest); 18 is taken by save_and_quit.
     DevRequest dev = 17;
+    SaveAndQuitRequest save_and_quit = 18;
   }
 }
 
@@ -84,6 +85,17 @@ message DevRequest {
   // expression is printed (like the interactive prompt).
   string python = 2;
 }
+
+
+// From the setup page, before an update: save the game in its current slot,
+// the same way as the game's own Save. The save runs over the next game
+// ticks, so the answer comes in steps: send the same command again while
+// the reason is "saving". ok means the game is saved. Other reasons:
+// "save_locked" (the game cannot save right now, e.g. during a travel),
+// "never_saved" (no save slot yet: save once from the game menu),
+// "save_failed", "not_in_game". The mod has no safe way to quit the game,
+// so it only saves: the player quits the game after.
+message SaveAndQuitRequest {}
 
 // Windows: something for the screen reader to say (the bridge's
 // announcements and the pairing code; the Mac bridge speaks them itself).

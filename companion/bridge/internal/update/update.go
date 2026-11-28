@@ -25,6 +25,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/the40n8/simsight-companion/companion/bridge/internal/osutil"
@@ -86,6 +87,17 @@ type Updater struct {
 	channel string // Stable or Testing (SetChannel)
 	latest  *Release
 	checked time.Time
+
+	// What Download is doing, for the setup page (Progress).
+	busy        atomic.Bool
+	done, total atomic.Int64
+}
+
+// Progress is how far a running Download is: bytes of the release zip
+// received and its size (0 when not known yet). busy is false when no
+// download is running.
+func (u *Updater) Progress() (done, total int64, busy bool) {
+	return u.done.Load(), u.total.Load(), u.busy.Load()
 }
 
 // SetChannel chooses which releases are offered (see Channel).
@@ -277,6 +289,10 @@ func (u *Updater) Download(ctx context.Context, rel *Release) error {
 	if zipURL == "" || sumsURL == "" {
 		return errors.New("this release has no " + Asset())
 	}
+	u.done.Store(0)
+	u.total.Store(0)
+	u.busy.Store(true)
+	defer u.busy.Store(false)
 	if err := os.RemoveAll(u.folder()); err != nil {
 		return err
 	}
@@ -285,7 +301,7 @@ func (u *Updater) Download(ctx context.Context, rel *Release) error {
 		return err
 	}
 	sums := filepath.Join(work, "SHA256SUMS")
-	if err := u.fetch(ctx, sumsURL, sums, 1<<20); err != nil {
+	if err := u.fetch(ctx, sumsURL, sums, 1<<20, false); err != nil {
 		return err
 	}
 	want, err := sumFor(sums, Asset())
@@ -293,7 +309,7 @@ func (u *Updater) Download(ctx context.Context, rel *Release) error {
 		return err
 	}
 	zipPath := filepath.Join(work, Asset())
-	if err := u.fetch(ctx, zipURL, zipPath, maxBytes); err != nil {
+	if err := u.fetch(ctx, zipURL, zipPath, maxBytes, true); err != nil {
 		return err
 	}
 	if got, err := fileSum(zipPath); err != nil || got != want {
@@ -314,7 +330,8 @@ func (u *Updater) Download(ctx context.Context, rel *Release) error {
 	return os.WriteFile(filepath.Join(u.folder(), "ready.json"), b, 0o600)
 }
 
-func (u *Updater) fetch(ctx context.Context, url, path string, limit int64) error {
+// fetch saves url to path. With counted, Progress follows it.
+func (u *Updater) fetch(ctx context.Context, url, path string, limit int64, counted bool) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
@@ -332,7 +349,14 @@ func (u *Updater) fetch(ctx context.Context, url, path string, limit int64) erro
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(f, io.LimitReader(res.Body, limit+1))
+	var w io.Writer = f
+	if counted {
+		if res.ContentLength > 0 {
+			u.total.Store(res.ContentLength)
+		}
+		w = counter{f, &u.done}
+	}
+	n, err := io.Copy(w, io.LimitReader(res.Body, limit+1))
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -340,6 +364,18 @@ func (u *Updater) fetch(ctx context.Context, url, path string, limit int64) erro
 		err = errors.New("the download is too large")
 	}
 	return err
+}
+
+// counter counts the bytes written through it.
+type counter struct {
+	w io.Writer
+	n *atomic.Int64
+}
+
+func (c counter) Write(p []byte) (int, error) {
+	n, err := c.w.Write(p)
+	c.n.Add(int64(n))
+	return n, err
 }
 
 func sumFor(sums, name string) (string, error) {

@@ -108,6 +108,10 @@ func TestDownloadAndInstall(t *testing.T) {
 	if u.Ready() != "v2026.12.01" {
 		t.Fatalf("ready = %q", u.Ready())
 	}
+	// The page's progress: the whole zip counted, and no download running.
+	if done, total, busy := u.Progress(); busy || done == 0 || done != total {
+		t.Fatalf("progress after the download: %d of %d, busy %v", done, total, busy)
+	}
 	if err := u.Install(ctx, true); err != nil {
 		t.Fatal(err)
 	}
