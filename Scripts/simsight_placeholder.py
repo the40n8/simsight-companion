@@ -96,17 +96,31 @@ def fallback_name(obj: Any) -> str:
     return clean(_readable(str(getattr(definition, 'name', '') or type(obj).__name__)))
 
 
+def _catalog_key(obj: Any) -> int:
+    raw = getattr(obj, 'catalog_name', 0)
+    try:
+        return int(getattr(raw, 'hash', raw) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _has_custom_name(obj: Any) -> bool:
+    try:
+        return bool(obj.has_custom_name())
+    except AttributeError:
+        return False  # objects that cannot be renamed
+
+
 def object_name(obj: Any) -> Any:
     """The object's localized name (EA's get_object_name), with a readable
     fallback when EA's is a placeholder; None when there is nothing to say."""
     from sims4.localization import LocalizationHelperTuning
 
     name = LocalizationHelperTuning.get_object_name(obj)
-    try:
-        key = int(getattr(name, 'hash', 0) or 0)
-    except (TypeError, ValueError):
-        key = 0
-    if name is not None and not is_placeholder_key(key):
+    # get_object_name wraps the name in a "{0.ObjectName}" string (its own
+    # key, 0x04F918F8); the catalog name is the object's catalog_name, an int
+    # key (checked in game 2026-11-28: a puddle's is 0xACCC0AD7, "** DEBUG **").
+    if _has_custom_name(obj) or not is_placeholder_key(_catalog_key(obj)):
         return name
     fallback = fallback_name(obj)
     return LocalizationHelperTuning.get_raw_text(fallback) if fallback else None
