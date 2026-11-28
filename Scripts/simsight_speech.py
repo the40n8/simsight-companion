@@ -22,6 +22,7 @@ from typing import Any
 from urllib.parse import quote
 
 import simsight_log
+from simsight_placeholder import clean as _clean_placeholders
 
 
 def _optional_module(name: str) -> Any:
@@ -581,6 +582,12 @@ def speak_progressive(
     head_spoken=True means the head was already announced as its own
     utterance (the time panel's widget line), so this call only sets the
     combined capture and schedules the body."""
+    head = _clean_placeholders(head)
+    body = _clean_placeholders(body) if body else body
+    if not head:
+        head, body = body or '', None
+        if not head:
+            return
     if not head_spoken:
         speak(head, source=source)
     full = head if not body else head + '. ' + body
@@ -708,6 +715,7 @@ def speak(
     cutting it off, so "Fishing. 4" finishes before the skill description.
     The `interrupt` argument is accepted from callers but the policy decides.
     """
+    text = _clean_placeholders(text)  # never say EA's "DEBUG" placeholder names
     if not text:
         return
     init()
@@ -912,6 +920,9 @@ def _mirror(text: str, interrupt: bool) -> None:
 
 def _output(text: str, interrupt: bool) -> None:
     """To the screen reader when it takes it, else to the fallback voice."""
+    text = _clean_placeholders(text)  # the last way out: nothing slips past
+    if not text:
+        return
     if _state.backend_name == 'prism' and _state.prism is not None:
         try:
             if _state.prism.output(text, _braille_text(text), modes.braille, interrupt):
@@ -931,6 +942,9 @@ def _output(text: str, interrupt: bool) -> None:
 
 
 def _speak_now(text: str, source: str = 'tooltip') -> None:
+    text = _clean_placeholders(text)  # also what the captions and the phone see
+    if not text:
+        return
     now = time.monotonic()
     spoken = _deduplicated(text, source, now)
     if spoken is None:

@@ -7,6 +7,7 @@ import re
 
 import simsight_lang as lang
 import simsight_log
+from simsight_placeholder import is_placeholder as _ea_placeholder
 
 from .decode import _clean_glyphs, _norm
 from .state import _state
@@ -32,7 +33,7 @@ _REPEATED_CHAR = re.compile(r'^(.)\1{4,}$')
 
 def _is_placeholder(text: str) -> bool:
     stripped = re.sub(r'\s+', '', text)
-    if not stripped:
+    if not stripped or _ea_placeholder(text):
         return True
     if _PLACEHOLDER.match(stripped) or _FIELD_NAME.match(stripped):
         return True

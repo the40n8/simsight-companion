@@ -26,7 +26,7 @@ class ClientManager:
 
 
 def execute(line, connection):
-    commands.cheat_output('ran {} on {}'.format(line, connection), connection)
+    commands.cheat_output(f'ran {line} on {connection}', connection)
 
 
 commands = fakegame.module(

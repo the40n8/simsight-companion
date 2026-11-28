@@ -10,6 +10,7 @@ import (
 	"time"
 
 	v1 "github.com/the40n8/simsight-companion/companion/bridge/gen/simsight/v1"
+	"github.com/the40n8/simsight-companion/companion/bridge/internal/placeholder"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -107,6 +108,7 @@ func (h *Hub) SetConnected(connected bool) {
 // SetState stores and broadcasts a new state, followed by the events that
 // describe what changed (see Diff).
 func (h *Hub) SetState(s *v1.GameState) {
+	placeholder.Message(s) // never EA's "DEBUG" names on the phone
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.state != nil && proto.Equal(h.state, s) {
@@ -200,6 +202,7 @@ func (h *Hub) AddEvent(e *v1.Event) {
 }
 
 func (h *Hub) addEventLocked(e *v1.Event) {
+	placeholder.Message(e)
 	h.eventSeq++
 	e.Seq = h.eventSeq
 	e.At = time.Now().UnixMilli()
@@ -251,6 +254,7 @@ func (h *Hub) CallTimeout(ctx context.Context, cmd *v1.ToGame, timeout time.Dura
 
 // Resolve delivers the game's answer to a waiting Command.
 func (h *Hub) Resolve(r *v1.CommandResult) {
+	placeholder.Message(r)
 	if ch, ok := h.pending.Load(r.GetId()); ok {
 		if r.GetOutcome() == nil {
 			r.Outcome = &v1.CommandOutcome{Reason: "no_outcome"}

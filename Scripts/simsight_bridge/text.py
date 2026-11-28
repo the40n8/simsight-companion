@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 import simsight_log
+from simsight_placeholder import clean_or
 
 from .state import _state
 
@@ -145,7 +146,8 @@ def text_of(value: Any, fallback: str = '', sims: tuple[Any, ...] = ()) -> str:
     if cached is None:
         return fallback
     tokens = list(getattr(loc, 'tokens', []) or [])
-    return _fill_tokens(cached, tokens) or fallback
+    # EA's placeholder names ("DEBUG" for a puddle) give way to the fallback.
+    return clean_or(_fill_tokens(cached, tokens), fallback)
 
 
 def _pretty(tuning_name: str, prefixes: tuple[str, ...] = ()) -> str:
