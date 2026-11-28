@@ -242,7 +242,7 @@ func run() error {
 		slog.Error("phone server unavailable", "port", cfg.Port, "err", err)
 	} else {
 		srv := &http.Server{
-			Handler:           server.Handler(h, cfg.Token, web, links, codes, cors, setup),
+			Handler:           withDev(server.Handler(h, cfg.Token, web, links, codes, cors, setup), h, *dataDir),
 			ReadHeaderTimeout: 10 * time.Second,
 		}
 		go func() {
@@ -583,4 +583,13 @@ func runSetup(args []string) error {
 	_ = srv.Shutdown(sctx)
 	fmt.Println("Setup page closed.")
 	return nil
+}
+
+// withDev adds the development console (/dev/run): this Mac only, and only
+// while the dev-console file is in the data folder (see server.DevHandler).
+func withDev(next http.Handler, h *hub.Hub, dataDir string) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/dev/run", server.DevHandler(h, dataDir))
+	mux.Handle("/", next)
+	return mux
 }

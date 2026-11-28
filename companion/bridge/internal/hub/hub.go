@@ -218,6 +218,11 @@ func (h *Hub) Command(ctx context.Context, cmd *v1.ToGame) *v1.CommandOutcome {
 // Call sends cmd to the game and waits for its full result (outcome and
 // any data, e.g. targets or interactions). The outcome is never nil.
 func (h *Hub) Call(ctx context.Context, cmd *v1.ToGame) *v1.CommandResult {
+	return h.CallTimeout(ctx, cmd, CommandTimeout)
+}
+
+// CallTimeout is Call with its own time limit.
+func (h *Hub) CallTimeout(ctx context.Context, cmd *v1.ToGame, timeout time.Duration) *v1.CommandResult {
 	failed := func(reason string) *v1.CommandResult {
 		return &v1.CommandResult{Outcome: &v1.CommandOutcome{Reason: reason}}
 	}
@@ -234,7 +239,7 @@ func (h *Hub) Call(ctx context.Context, cmd *v1.ToGame) *v1.CommandResult {
 	if err := send(cmd); err != nil {
 		return failed("not_connected")
 	}
-	ctx, cancel := context.WithTimeout(ctx, CommandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	select {
 	case res := <-done:

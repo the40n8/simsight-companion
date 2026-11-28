@@ -77,6 +77,12 @@ def _cmd_say(c: Json) -> Answer:
     return True, ''
 
 
+def _cmd_dev(c: Json) -> Answer:
+    from . import dev
+
+    return dev.handle(c)
+
+
 def _cmd_set_speed(c: Json) -> Answer:
     name = _SPEEDS.get(c.get('speed', ''))
     if name is None:
@@ -169,6 +175,7 @@ def _cmd_cancel_action(c: Json) -> Answer:
 _ANYTIME_COMMANDS: tuple[tuple[str, Callable[[Json], Answer]], ...] = (
     ('setNarration', _cmd_set_narration),
     ('say', _cmd_say),
+    ('dev', _cmd_dev),
 )
 _IN_GAME_COMMANDS: tuple[tuple[str, Callable[[Json], Answer]], ...] = (
     ('setSpeed', _cmd_set_speed),
