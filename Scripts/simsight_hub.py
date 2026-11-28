@@ -12,6 +12,7 @@ import sims4.commands
 import simsight_contacts as contacts
 import simsight_lang as lang
 from simsight_commands import console_command
+import simsight_icons as icons
 import simsight_log
 import simsight_placeholder as placeholder
 import simsight_names as names
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     # A window row: (localized name, localized description, callback). The
     # callback is called with no arguments; Callable[...] lets rows bind
     # their values as lambda defaults.
-    Row = tuple[Any, Any, Callable[..., object]]
+    Row = tuple[Any, ...]  # (name, detail, callback[, icon])
     # An accessibility menu row: (lang term, callback).
     Action = tuple[str, Callable[..., object]]
 
@@ -125,7 +126,11 @@ def show_window(
     # ask the client for a real icon, like the scanner window does.
     icon_info = row_icon()
     callbacks: dict[int, Callable[..., object]] = {}
-    for index, (name, detail, callback) in enumerate(rows):
+    for index, row in enumerate(rows):
+        name, detail, callback = row[0], row[1], row[2]
+        # A row's own icon (simsight_icons.HUB_ICONS), else the Sim's portrait.
+        own = row[3] if len(row) > 3 else None
+        icon, row_icon_info = icons.row_icon(own) if own is not None else (None, icon_info)
         callbacks[index] = callback
         dialog.add_row(
             ObjectPickerRow(
@@ -133,8 +138,8 @@ def show_window(
                 name=name,
                 row_description=detail,
                 row_tooltip=None,
-                icon=None,
-                icon_info=icon_info,
+                icon=icon,
+                icon_info=row_icon_info,
                 tag=index,
                 is_selected=False,
             )
@@ -882,7 +887,10 @@ def _capital(text: str) -> str:
 
 
 def _rows(actions: Sequence[Action]) -> list[Row]:
-    return [(menu.raw_text(_capital(lang.t(label))), None, callback) for label, callback in actions]
+    return [
+        (menu.raw_text(_capital(lang.t(label))), None, callback, icons.hub_icon(label))
+        for label, callback in actions
+    ]
 
 
 def _group(title: str, actions: Sequence[Action]) -> Action:

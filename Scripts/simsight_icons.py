@@ -26,6 +26,10 @@ import simsight_log
 # Kind -> the interaction tuning whose pie-menu icon fits it.
 INTERACTION_ICONS = {
     'rename': 'rename_Generic',
+    'tools': 'object_Repair_AlarmClock',  # a wrench
+    'social': 'mixer_social_DismissEvilWays_targeted_Friendly_alwaysOn',  # thumbs up
+    'travel': 'relationship_panel_mapPicker_AskOnDate_Teen',  # a car
+    'camera': 'photography_TakePhoto_CellPhone_MusicFestival',
     'move_in': 'mixer_social_AskMoveIn_targeted_Friendly_alwaysOn',
     'family': 'hottub_tryForBaby_Female_Picker',
     'style': 'solo_StyleInfluencer_CreateTrend_Female',
@@ -96,3 +100,41 @@ def row_icon(icon: Any) -> tuple[Any, Any]:
     if icon is None:
         return None, None
     return None, IconInfoData(obj_instance=icon)
+
+
+def skill_icon(sim_info: Any) -> Any:
+    """The icon of the Sim's highest skill, or None."""
+    skills = sorted(sim_info.all_skills(), key=lambda s: -s.get_user_value())
+    return getattr(skills[0], 'icon', None) if skills else None
+
+
+# Accessibility menu entries (their terms) -> icon: a kind above, or a
+# function of the active Sim's info. Entries not listed show the Sim's
+# portrait. Chosen by looking at them in game (2026-11-28); the game has no
+# icon for needs or mood.
+HUB_ICONS: dict[str, Any] = {
+    'companion setup': 'tools',
+    'Sims': 'social',
+    'places': 'travel',
+    'home and lot': 'move_in',
+    'skills': skill_icon,
+    'wishes and aspirations': aspiration_icon,
+    'relationships': 'family',
+    'career': career_icon,
+    'photography controls': 'camera',
+}
+
+
+def hub_icon(term: str) -> Any:
+    """The icon for an accessibility menu entry (None: the Sim's portrait)."""
+    icon = HUB_ICONS.get(term)
+    if callable(icon):
+        import services
+
+        sim = services.get_active_sim()
+        try:
+            return icon(sim.sim_info) if sim is not None else None
+        except Exception:
+            simsight_log.error(f'icons: {term}')
+            return None
+    return icon
